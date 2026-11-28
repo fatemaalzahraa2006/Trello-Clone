@@ -1,5 +1,4 @@
 import { useState } from "react";
-///////
 import {
   DndContext,
   DragOverlay,
@@ -14,68 +13,92 @@ import {
   SortableContext,
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import DragNDropList from "./DragNDropList";
-
-//////////////////////////////
 import List from "./List";
 import AddListForm from "./AddListForm";
 import DeleteListModal from "./DeleteListModal";
 import useBoardLists from "../../hooks/useBoardLists";
+import { useBoard } from "../../context/BoardContext";
+import Card from "../Card";
+import AddCard from "../AddCard";
+import CardModal from "../CardModal";
 import "./board.css";
-//////
 import ListSkeleton from "./ListSkeleton";
 import EmptyBoard from "./EmptyBoard";
-//////
 
-// TEMPORARY stand-in for M4's Card.
-function DummyCards({ list }) {
-  return (
-    <>
-      <div className="dummy-card">Example card in {list.title}</div>
-      <div className="dummy-card">Another card</div>
-    </>
-  );
-}
-
-export default function BoardCanvas({ boardId, renderCards }) {
-  const { lists , isLoading, addList, renameList, deleteList, reorderLists } =
+export default function BoardCanvas({ boardId, onSelectCard }) {
+  const { lists, isLoading, addList, renameList, deleteList, reorderLists } =
     useBoardLists(boardId);
+  const { getCardsByList, addCard, updateCard, deleteCard, moveCard } = useBoard();
+
   const [listToDelete, setListToDelete] = useState(null);
-  ////
-  const [activeList, setActiveList] = useState(null); //if we are dragging a list, this is for keeping track of which list is being dragged; a copy of list
-  
+  const [activeList, setActiveList] = useState(null);
+  const [activeCard, setActiveCard] = useState(null);
+  const [openComposerListId, setOpenComposerListId] = useState(null);
+  const [selectedCardId, setSelectedCardId] = useState(null);
+
   const sensors = useSensors(
-    // Mouse: drag starts after moving 6px, so plain clicks still work.
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    // Touch: press and hold briefly, so swiping still scrolls the board.
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-  ////
 
   const confirmDelete = () => {
     deleteList(listToDelete.id);
     setListToDelete(null);
   };
 
-  ////drag
   const handleDragStart = ({ active }) => {
-    if (active.data.current?.type !== "list") return;
-    setActiveList(lists.find((l) => l.id === active.data.current.listId) ?? null);
+    const type = active.data.current?.type;
+    if (type === "list") {
+      setActiveList(lists.find((l) => l.id === active.data.current.listId) ?? null);
+    } else if (type === "card") {
+      const sourceListId = active.data.current.listId;
+      const found = getCardsByList(sourceListId).find(
+        (c) => c.id === active.data.current.cardId
+      );
+      setActiveCard(found ?? null);
+    }
   };
 
   const handleDragEnd = ({ active, over }) => {
+    const activeType = active.data.current?.type;
     setActiveList(null);
+    setActiveCard(null);
     if (!over || active.id === over.id) return;
-    // Cards (M4) will be handled here later, with type "card".
-    if (active.data.current?.type !== "list") return;
-    if (over.data.current?.type !== "list") return;
-    reorderLists(active.data.current.listId, over.data.current.listId);
-  };
 
-  const cardsFor = (list) =>
-    renderCards ? renderCards(list) : <DummyCards list={list} />;
+    if (activeType === "list" && over.data.current?.type === "list") {
+      reorderLists(active.data.current.listId, over.data.current.listId);
+      return;
+    }
+
+    if (activeType === "card") {
+      const cardId = active.data.current.cardId;
+      const fromListId = active.data.current.listId;
+      const overType = over.data.current?.type;
+
+      let toListId = fromListId;
+      let targetCards = [];
+      let newIndex = 0;
+
+      if (overType === "card") {
+        toListId = over.data.current.listId;
+        targetCards = getCardsByList(toListId);
+        const overIndex = targetCards.findIndex((c) => c.id === over.data.current.cardId);
+        newIndex = overIndex >= 0 ? overIndex : targetCards.length;
+      } else if (overType === "list") {
+        toListId = over.data.current.listId;
+        targetCards = getCardsByList(toListId);
+        newIndex = targetCards.length;
+      } else {
+        return;
+      }
+
+      moveCard(cardId, toListId, newIndex);
+    }
+  };
 
   const actionsFor = (list, index) => ({
     onRename: renameList,
@@ -85,11 +108,8 @@ export default function BoardCanvas({ boardId, renderCards }) {
     canMoveLeft: index > 0,
     canMoveRight: index < lists.length - 1,
   });
-  //////
 
-
-  /////
-   if (isLoading) {
+  if (isLoading) {
     return (
       <div className="board-canvas">
         <ListSkeleton />
@@ -98,49 +118,79 @@ export default function BoardCanvas({ boardId, renderCards }) {
       </div>
     );
   }
-  /////
 
   return (
     <div className="board-canvas">
-      {/* If there are no lists, show the empty board */}
       {lists.length === 0 && <EmptyBoard />}
-      {/* ////////////// */}
-    
 
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        onDragCancel={() => setActiveList(null)}
+        onDragCancel={() => {
+          setActiveList(null);
+          setActiveCard(null);
+        }}
       >
         <SortableContext
           items={lists.map((l) => `list-${l.id}`)}
           strategy={horizontalListSortingStrategy}
         >
-          {lists.map((list, index) => (
-            <DragNDropList
-              key={list.id}
-              list={list}
-              cardCount={2}
-              actions={actionsFor(list, index)}
-            >
-              {cardsFor(list)}
-            </DragNDropList>
-          ))}
+          {lists.map((list, index) => {
+            const listCards = getCardsByList(list.id);
+            return (
+              <DragNDropList
+                key={list.id}
+                list={list}
+                cardCount={listCards.length}
+                actions={actionsFor(list, index)}
+                footer={
+                  <AddCard
+                    isOpen={openComposerListId === list.id}
+                    onOpen={() => setOpenComposerListId(list.id)}
+                    onClose={() => setOpenComposerListId(null)}
+                    onAdd={(title) => addCard(list.id, title)}
+                  />
+                }
+              >
+                <SortableContext
+                  items={listCards.map((c) => c.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {listCards.map((card) => (
+                    <Card
+                      key={card.id}
+                      card={card}
+                      onClick={() => setSelectedCardId(card.id)}
+                      onUpdate={updateCard}
+                      onDelete={deleteCard}
+                    />
+                  ))}
+                </SortableContext>
+              </DragNDropList>
+            );
+          })}
         </SortableContext>
+
         <DragOverlay>
           {activeList ? (
             <div className="list-overlay">
-              <List list={activeList} cardCount={2}>
-                {cardsFor(activeList)}
+              <List list={activeList} cardCount={getCardsByList(activeList.id).length}>
+                {getCardsByList(activeList.id).map((card) => (
+                  <Card key={card.id} card={card} />
+                ))}
               </List>
+            </div>
+          ) : activeCard ? (
+            <div className="card-overlay">
+              <Card card={activeCard} />
             </div>
           ) : null}
         </DragOverlay>
       </DndContext>
+      <CardModal cardId={selectedCardId} onClose={() => setSelectedCardId(null)} />
 
-      
       <div className="add-list-slot">
         <AddListForm onAdd={addList} />
       </div>

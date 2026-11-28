@@ -23,14 +23,18 @@ export default function Card({ card, onClick, onUpdate, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
 
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: card.id, disabled: isEditing });
+ const {
+  attributes,
+  listeners,
+  setNodeRef,
+  transform,
+  transition,
+  isDragging,
+} = useSortable({
+  id: card.id,
+  disabled: isEditing,
+  data: { type: "card", cardId: card.id, listId: card.listId },
+});
 
   const style = {
     transform: CSS.Transform.toString(transform),

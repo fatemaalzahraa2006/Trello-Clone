@@ -4,6 +4,7 @@ import BoardHeader from '../../components/boards/BoardHeader'
 import { useParams , useNavigate  } from 'react-router-dom'
 //import mockBoards from '../../data/mockBoards'
 import { useBoards } from '../../context/BoardsContext'
+import { BoardProvider } from '../../context/BoardContext'
 function BoardPage() {
     const { currentUser } = useAuth()
   const { boardId } = useParams()
@@ -100,7 +101,9 @@ const handleDeleteBoard = () => {
   onRemoveMember={handleRemoveMember}
   onDeleteBoard={handleDeleteBoard}
 />
-  <BoardCanvas boardId={board.id} /> 
+  <BoardProvider>
+    <BoardCanvas boardId={board.id} />
+  </BoardProvider> 
     </div>
   )
 }
