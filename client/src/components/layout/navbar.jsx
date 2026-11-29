@@ -2,11 +2,13 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Plus, ChevronDown, User, LogOut } from 'lucide-react'
+//import { Search, Plus, ChevronDown, User, LogOut } from 'lucide-react'
+import { Plus, ChevronDown, User, LogOut } from 'lucide-react'//m6
 import trellologo from '../../assets/trello-logo.jpg'
 import Button from '../common/button'
 import Avatar from '../common/avatar'
 import './navbar.css'
+import SearchBar from '../navbar/SearchBar'//m6
 
 function Navbar() {
 //   const [isProfileOpen, setIsProfileOpen] = useState(false)
@@ -52,7 +54,7 @@ function handleLogout() {
         </Link>
       </div>
 
-      {/* Search slot - M6 will integrate search here */}
+      {/* Search slot - M6 will integrate search here 
       <div className="navbar-search">
         <Search size={17} />
         <input
@@ -60,7 +62,8 @@ function handleLogout() {
           placeholder="Search boards and cards..."
           disabled
         />
-      </div>
+      </div>*/}
+      <SearchBar /> //m6 part
 
       {/* Create button - M2 will integrate board creation */}
       <Button size="small">

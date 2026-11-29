@@ -2,6 +2,7 @@ import { useEffect, useState  } from "react";
 import { X } from "lucide-react";
 import { useBoard } from "../context/BoardContext";
 import "./CardModal.css";
+import Summarize from "./card-modal/Summarize";//m6
 //import { boardMembers } from "../mockData";
 import { boardMembers, boardLabels } from "../mockData";
 export default function CardModal({ cardId, onClose }) {
@@ -271,6 +272,7 @@ const dueDateStatus = getDueDateStatus();
     ))}
   </div>
 </div>
+  <Summarize card={card} />
 
 
      </div>

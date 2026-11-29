@@ -80,6 +80,11 @@ export const mockLists = [
   { id: "l1", title: "To Do" },
   { id: "l2", title: "In Progress" },
 ];
+export const mockBoards = [
+  { id: 1, title: "University Project", background: "#0079BF", owner: "nour@example.com", members: ["nour@example.com", "ahmed@example.com"] },
+  { id: 2, title: "Personal Tasks", background: "#519839", owner: "ahmed@example.com", members: ["ahmed@example.com", "nour@example.com"] },
+  { id: 3, title: "AI Research", background: "#89609E", owner: "nour@example.com", members: ["nour@example.com", "mariam@example.com"] },
+];
 export const boardMembers = [
   { id: "u1", name: "Sara Ali" },
   { id: "u2", name: "Omar" },
@@ -93,3 +98,4 @@ export const boardLabels = [
   { id: "lb3", name: "Backend",  color: "#ff9f1a" },
   { id: "lb4", name: "Bug",      color: "#eb5a46" },
 ];
+export default mockBoards;
