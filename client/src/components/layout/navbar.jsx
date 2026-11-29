@@ -65,6 +65,7 @@ function handleLogout() {
         />
       </div>*/}
       <SearchBar /> {/*//m6 part*/}
+      
       <ConnectionStatus status="connected" /> 
       {/* Create button - M2 will integrate board creation */}
       <Button size="small">
