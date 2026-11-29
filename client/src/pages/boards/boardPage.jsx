@@ -103,6 +103,7 @@ const handleDeleteBoard = () => {
   onDeleteBoard={handleDeleteBoard}
 />
   <BoardProvider>
+    <FilterBar />
     <BoardCanvas boardId={board.id} />
   </BoardProvider> 
     </div>

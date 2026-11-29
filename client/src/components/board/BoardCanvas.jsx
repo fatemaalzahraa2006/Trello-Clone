@@ -1,4 +1,5 @@
 import { useState } from "react";
+//import FilterBar from "./FilterBar";
 import {
   DndContext,
   DragOverlay,
@@ -122,6 +123,7 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
   return (
     <div className="board-canvas">
       {lists.length === 0 && <EmptyBoard />}
+        
 
       <DndContext
         sensors={sensors}

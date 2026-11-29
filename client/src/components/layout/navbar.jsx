@@ -9,6 +9,7 @@ import Button from '../common/button'
 import Avatar from '../common/avatar'
 import './navbar.css'
 import SearchBar from '../navbar/SearchBar'//m6
+import ConnectionStatus from '../common/ConnectionStatus'//m6
 
 function Navbar() {
 //   const [isProfileOpen, setIsProfileOpen] = useState(false)
@@ -63,8 +64,8 @@ function handleLogout() {
           disabled
         />
       </div>*/}
-      <SearchBar /> //m6 part
-
+      <SearchBar /> {/*//m6 part*/}
+      <ConnectionStatus status="connected" /> 
       {/* Create button - M2 will integrate board creation */}
       <Button size="small">
         <Plus size={16} />
