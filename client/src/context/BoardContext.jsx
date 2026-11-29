@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from "react";
-import { mockCards } from "../mockData";
-
+//import { mockCards } from "../mockData";
+import { mockCards, boardLabels } from "../mockData";
 const BoardContext = createContext(null);
 
 // Give every card a position that matches its order inside its own list
@@ -14,10 +14,14 @@ function reindex(cards) {
 
 export function BoardProvider({ children }) {
   const [cards, setCards] = useState(mockCards);
+  const [filterLabelId, setFilterLabelId] = useState(null);//malak
+  const [labels, setLabels] = useState(boardLabels);//malak
+
 
   function getCardsByList(listId) {
     return cards
       .filter((c) => c.listId === listId)
+      .filter((c) => !filterLabelId || c.labels.some((l) => l.id === filterLabelId))//malak 
       .sort((a, b) => a.position - b.position);
   }
 
@@ -59,10 +63,46 @@ export function BoardProvider({ children }) {
       return reindex([...rest, ...target]);
     });
   }
+  //malak
+  function addComment(cardId, text) {
+  const newComment = {
+    id: "cm" + Date.now(),
+    authorId: "u3",
+    authorName: "Mal",
+    text,
+    createdAt: new Date().toISOString(),
+  };
+  setCards(cards.map((c) =>
+    c.id === cardId
+      ? { ...c, comments: [...(c.comments || []), newComment], commentCount: (c.commentCount || 0) + 1 }
+      : c
+  ));
+}
 
-  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard };
+function updateComment(cardId, commentId, newText) {
+  setCards(cards.map((c) =>
+    c.id === cardId
+      ? { ...c, comments: c.comments.map((cm) => cm.id === commentId ? { ...cm, text: newText } : cm) }
+      : c
+  ));
+}
+
+function deleteComment(cardId, commentId) {
+  setCards(cards.map((c) =>
+    c.id === cardId
+      ? { ...c, comments: c.comments.filter((cm) => cm.id !== commentId), commentCount: Math.max(0, (c.commentCount || 0) - 1) }
+      : c
+  ));
+}
+function updateLabel(id, changes) {
+  setLabels(labels.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+}
+
+  //const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard };
+  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment };
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 }
+
 
 export function useBoard() {
   return useContext(BoardContext);

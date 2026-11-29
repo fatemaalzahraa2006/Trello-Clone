@@ -5,6 +5,7 @@ import { useParams , useNavigate  } from 'react-router-dom'
 //import mockBoards from '../../data/mockBoards'
 import { useBoards } from '../../context/BoardsContext'
 import { BoardProvider } from '../../context/BoardContext'
+import FilterBar from '../../components/board/FilterBar'
 function BoardPage() {
     const { currentUser } = useAuth()
   const { boardId } = useParams()

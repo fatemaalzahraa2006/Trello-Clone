@@ -7,24 +7,22 @@
   justify-content: center;
   padding-top: 48px;
   z-index: 100;
+  overflow-y: auto;
 }
+
 .modal-box {
   position: relative;
   background: #f1f2f4;
   color: #172b4d;
   width: 600px;
   max-width: 90vw;
-  min-height: 300px;
   border-radius: 12px;
-  padding: 24px;
+  padding: 32px 24px 24px;
+  margin-bottom: 48px;
   text-align: left;
 }
-.modal-box h2 {
-  margin: 0 0 12px;
-  font-size: 20px;
-  color: #172b4d;
-}
-.modal-note { color: #44546f; font-size: 14px; }
+
+/* Close button */
 .modal-close {
   position: absolute;
   top: 12px;
@@ -34,4 +32,299 @@
   color: #44546f;
   cursor: pointer;
   display: flex;
+  border-radius: 6px;
+  padding: 4px;
 }
+.modal-close:hover {
+  background: #091e420f;
+  color: #172b4d;
+}
+
+/* Title input */
+.modal-title {
+  width: 100%;
+  font-size: 18px;
+  font-weight: 600;
+  color: #172b4d;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+  resize: none;
+  outline: none;
+}
+.modal-title:hover {
+  background: #091e420f;
+}
+.modal-title:focus {
+  background: white;
+  border-color: #0c66e4;
+}
+
+/* Each section */
+.modal-section {
+  margin-bottom: 20px;
+}
+.modal-section h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #44546f;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 8px;
+}
+
+/* Description textarea */
+.modal-description {
+  width: 100%;
+  min-height: 80px;
+  background: #091e420f;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+  color: #172b4d;
+  box-sizing: border-box;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+}
+.modal-description:focus {
+  background: white;
+  border-color: #0c66e4;
+}
+
+/* Due date row */
+.modal-due {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.modal-due input[type="date"] {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background: #091e420f;
+  color: #172b4d;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+}
+.modal-due input[type="date"]:focus {
+  border-color: #0c66e4;
+  background: white;
+}
+
+/* Due date badge */
+.due-badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: white;
+}
+.due-badge--complete   { background: #1f845a; }
+.due-badge--overdue    { background: #c9372c; }
+.due-badge--due-soon   { background: #e2b203; color: #172b4d; }
+.due-badge--upcoming   { background: #091e420f; color: #172b4d; }
+
+/* Assignee chips */
+.modal-assignees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.assignee-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #091e420f;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #172b4d;
+}
+.assignee-chip button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #44546f;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+.assignee-chip button:hover { color: #c9372c; }
+
+/* Label chips */
+.modal-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.label-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+}
+.label-chip button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: white;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  opacity: 0.8;
+}
+.label-chip button:hover { opacity: 1; }
+
+/* Label row in add list */
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.label-edit-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.label-edit-btn:hover { background: #091e420f; }
+
+/* Label edit form */
+.label-edit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.label-edit-form input[type="text"] {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 2px solid #0c66e4;
+  font-size: 13px;
+  outline: none;
+}
+.label-edit-form input[type="color"] {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Generic add button */
+.modal-add-btn {
+  padding: 6px 12px;
+  background: #091e420f;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #172b4d;
+  cursor: pointer;
+  font-weight: 500;
+}
+.modal-add-btn:hover { background: #091e4221; }
+
+/* Member list */
+.modal-member-list,
+.modal-label-list {
+  margin-top: 8px;
+}
+.modal-member-list p,
+.modal-label-list p {
+  font-size: 12px;
+  color: #44546f;
+  margin: 0 0 6px;
+}
+
+/* Comments */
+.modal-comment-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.modal-comment-input textarea {
+  width: 100%;
+  min-height: 60px;
+  background: white;
+  border: 2px solid #091e4221;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+  color: #172b4d;
+  box-sizing: border-box;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+}
+.modal-comment-input textarea:focus {
+  border-color: #0c66e4;
+}
+
+.comment-item {
+  background: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.comment-header strong {
+  font-size: 13px;
+  color: #172b4d;
+}
+.comment-header span {
+  font-size: 11px;
+  color: #44546f;
+}
+.comment-item p {
+  font-size: 14px;
+  color: #172b4d;
+  margin: 0 0 6px;
+}
+.comment-item textarea {
+  width: 100%;
+  border: 2px solid #0c66e4;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+}
+.comment-item button {
+  font-size: 12px;
+  padding: 4px 10px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #091e420f;
+  color: #172b4d;
+}
+.comment-item button:hover { background: #091e4221; }
