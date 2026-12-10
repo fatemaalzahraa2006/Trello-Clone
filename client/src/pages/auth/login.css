@@ -1,3 +1,9 @@
+.auth-error-message {
+  color: #d92d20;
+  font-size: 14px;
+  margin-top: 12px;
+  text-align: center;
+}
 .auth-page {
   min-height: 100vh;
   display: flex;

@@ -1,16 +1,16 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import loginBg from '../../assets/login-img.jpg'
 import trellologo from '../../assets/trello-logo.jpg'
 import Input from '../../components/common/input'
 import Button from '../../components/common/button'
-
 import './login.css'
 
 function Signup() {
+  const { register } = useAuth()
+  const navigate = useNavigate()
 
   const [formData, setFormData] = useState({
     name: '',
@@ -21,9 +21,7 @@ function Signup() {
 
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
-
-  const { register } = useAuth()
-const navigate = useNavigate()
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   function handleChange(e) {
     const { name, value } = e.target
@@ -62,25 +60,36 @@ const navigate = useNavigate()
     return newErrors
   }
 
-function handleSubmit(e) {
-  e.preventDefault()
+  async function handleSubmit(e) {
+    e.preventDefault()
 
-  const validationErrors = validateForm()
-  setErrors(validationErrors)
-  setMessage('')
+    const validationErrors = validateForm()
+    setErrors(validationErrors)
+    setMessage('')
 
-  if (Object.keys(validationErrors).length === 0) {
-    const userData = {
-      name: formData.name.trim(),
-      email: formData.email,
-      bio: '',
-      avatar: '',
+    if (Object.keys(validationErrors).length > 0) {
+      return
     }
- 
-    register(userData, 'temporary-test-token')
-    navigate('/profile')
+
+    try {
+      setIsSubmitting(true)
+
+      await register(
+        formData.name.trim(),
+        formData.email.trim(),
+        formData.password
+      )
+
+      navigate('/profile')
+    } catch (error) {
+      setMessage(
+        error.response?.data?.message ||
+        'Registration failed. Please try again.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
-}
 
   return (
     <div
@@ -143,13 +152,13 @@ function handleSubmit(e) {
             required
           />
 
-          <Button type="submit" block>
-            Sign up
+          <Button type="submit" block disabled={isSubmitting}>
+            {isSubmitting ? 'Creating account...' : 'Sign up'}
           </Button>
         </form>
 
         {message && (
-          <p className="auth-success-message">{message}</p>
+          <p className="auth-error-message">{message}</p>
         )}
 
         <p className="auth-footer">

@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -14,6 +13,7 @@ function ProfileEdit() {
   const { currentUser, updateUser } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const [isSaving, setIsSaving] = useState(false)
 
   const [formData, setFormData] = useState({
     name: currentUser?.name || '',
@@ -52,32 +52,65 @@ function ProfileEdit() {
     const reader = new FileReader()
 
     reader.onload = () => {
-      setFormData((previous) => ({
-        ...previous,
-        avatar: reader.result,
-      }))
+      const img = new Image()
+
+      img.onload = () => {
+        // Crop to a centered square and shrink to 256x256 to keep the payload small
+        const size = 256
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+
+        const side = Math.min(img.width, img.height)
+        const sx = (img.width - side) / 2
+        const sy = (img.height - side) / 2
+
+        canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size)
+
+        setFormData((previous) => ({
+          ...previous,
+          avatar: canvas.toDataURL('image/jpeg', 0.85),
+        }))
+      }
+
+      img.onerror = () => setError('Could not read that image.')
+      img.src = reader.result
     }
 
     reader.readAsDataURL(file)
   }
 
-  function handleSubmit(e) {
+async function handleSubmit(e) {
     e.preventDefault()
 
     if (!formData.name.trim()) {
-      setError('Name is required.')
-      return
+        setError('Name is required.')
+        return
     }
 
-    updateUser({
-      name: formData.name.trim(),
-      bio: formData.bio.trim(),
-      avatar: formData.avatar,
-    })
+    try {
+        setError('')
+        setIsSaving(true)
 
-    showToast('Profile updated successfully!', 'success')
-    navigate('/profile')
-  }
+        await updateUser({
+            name: formData.name.trim(),
+            bio: formData.bio.trim(),
+            avatar: formData.avatar,
+        })
+
+        showToast('Profile updated successfully!', 'success')
+        navigate('/profile')
+
+    } catch (error) {
+        setError(
+            error.response?.data?.message ||
+            'Failed to update profile. Please try again.'
+        )
+    } finally {
+        setIsSaving(false)
+    }
+}
+
 
   return (
     <div className="profile-edit-page">
@@ -139,8 +172,8 @@ function ProfileEdit() {
               Cancel
             </Button>
 
-            <Button type="submit">
-              Save Changes
+            <Button type="submit" disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save Changes'}
             </Button>
           </div>
         </form>

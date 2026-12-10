@@ -1,24 +1,25 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import loginBg from '../../assets/login-img.jpg'
 import Input from '../../components/common/input'
 import Button from '../../components/common/button'
 import trellologo from '../../assets/trello-logo.jpg'
 import './login.css'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
 function Login() {
-    const { login } = useAuth()
-const navigate = useNavigate()
+  const { login } = useAuth()
+  const navigate = useNavigate()
 
   const [formData, setFormData] = useState({
     email: '',
     password: '',
   })
+
   const [remember, setRemember] = useState(false)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   function handleChange(e) {
     const { name, value } = e.target
@@ -35,44 +36,44 @@ const navigate = useNavigate()
     }
 
     if (!formData.password) {
-  newErrors.password = 'Password is required'
-} else if (formData.password.length < 6) {
-  newErrors.password = 'Password must be at least 6 characters'
-}
+      newErrors.password = 'Password is required'
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters'
+    }
 
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
 
     const validationErrors = validateForm()
     setErrors(validationErrors)
     setMessage('')
 
-    // if (Object.keys(validationErrors).length === 0) {
-    //   setMessage('Form is valid. Backend login will be connected later.')
-    // }
-if (Object.keys(validationErrors).length === 0) {
-  const userData = {
-    name: formData.email.split('@')[0],
-    email: formData.email,
-    bio: '',
-    avatar: '',
-  }
+    if (Object.keys(validationErrors).length > 0) {
+      return
+    }
 
-  login(userData, 'temporary-test-token')
-  navigate('/profile')
-}
+    try {
+      setIsSubmitting(true)
 
+      await login(formData.email.trim(), formData.password, remember)
 
-
+      navigate('/profile')
+    } catch (error) {
+      setMessage(
+        error.response?.data?.message ||
+        'Login failed. Please try again.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
-    <div className="auth-page" style={{ backgroundImage: `url(${loginBg})` }} >
+    <div className="auth-page" style={{ backgroundImage: `url(${loginBg})` }}>
       <div className="auth-card">
-        {/* Logo */}
         <div className="auth-logo">
           <img src={trellologo} alt="" style={{ height: 36, width: 'auto' }} />
           <span>Trello</span>
@@ -112,15 +113,16 @@ if (Object.keys(validationErrors).length === 0) {
             Remember me
           </label>
 
-          <Button type="submit" block>
-            Continue
+          <Button type="submit" block disabled={isSubmitting}>
+            {isSubmitting ? 'Logging in...' : 'Continue'}
           </Button>
         </form>
 
-        {message && <p className="auth-success-message">{message}</p>}
+        {message && (
+          <p className="auth-error-message">{message}</p>
+        )}
 
         <p className="auth-footer">
-          
           <Link to="/signup">Create an account</Link>
         </p>
       </div>
