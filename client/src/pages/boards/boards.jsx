@@ -6,20 +6,30 @@ import { useState } from 'react'
 import CreateBoardModal from '../../components/boards/createBoard'
 function Boards() {
   //const [boards, setBoards] = useState(mockBoards)
-  const { boards, setBoards } = useBoards()
+  const { boards, setBoards,loading } = useBoards()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const { currentUser } = useAuth()
 
-  const yourBoards = boards.filter(
-    (board) => board.owner === currentUser.email
-  )
+  const currentUserId = currentUser?._id || currentUser?.id
 
-  const sharedBoards = boards.filter(
-    (board) =>
-      board.owner !== currentUser.email &&
-      board.members.includes(currentUser.email)
-  )
-  
+const getId = (value) => {
+  return typeof value === 'object' ? value?._id : value
+}
+
+const yourBoards = boards.filter(
+  (board) => getId(board.owner) === currentUserId
+)
+
+const sharedBoards = boards.filter(
+  (board) =>
+    getId(board.owner) !== currentUserId &&
+    board.members?.some(
+      (member) => getId(member) === currentUserId
+    )
+)
+  if (loading) {
+  return <p>Loading boards...</p>
+}
   return (
     <div style={{ padding: '24px' }}>
       <h1>Your boards</h1>
@@ -33,8 +43,8 @@ function Boards() {
 ) : (
   yourBoards.map((board) => (
     <BoardCard
-      key={board.id}
-      id={board.id}
+      key={board._id}
+      id={board._id}
       title={board.title}
       background={board.background}
     />
@@ -51,8 +61,8 @@ function Boards() {
 ) : (
   sharedBoards.map((board) => (
     <BoardCard
-      key={board.id}
-      id={board.id}
+      key={board._id}
+      id={board._id}
       title={board.title}
       background={board.background}
     />
@@ -62,11 +72,11 @@ function Boards() {
       {isModalOpen && (
   <CreateBoardModal
   onClose={() => setIsModalOpen(false)}
-  owner={currentUser.email}
+  //owner={currentUser.email}
   onCreate={(newBoard) => {
-    setBoards([...boards, newBoard])
-    setIsModalOpen(false)
-  }}
+  setBoards((prevBoards) => [...prevBoards, newBoard])
+  setIsModalOpen(false)
+}}
 />
 )}
     </div>

@@ -1,89 +1,174 @@
+
+import api from '../../services/api'
 import BoardCanvas from '../../components/board/BoardCanvas'
 import { useAuth } from '../../context/AuthContext'
 import BoardHeader from '../../components/boards/BoardHeader'
-import { useParams , useNavigate  } from 'react-router-dom'
-//import mockBoards from '../../data/mockBoards'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useBoards } from '../../context/BoardsContext'
 import { BoardProvider } from '../../context/BoardContext'
 import FilterBar from '../../components/board/FilterBar'
+
 function BoardPage() {
-    const { currentUser } = useAuth()
+  const { currentUser } = useAuth()
   const { boardId } = useParams()
   const navigate = useNavigate()
-const { boards, setBoards } = useBoards()
-  const board = boards.find(
-    (board) => board.id === Number(boardId)
-  )
- if (!board) {
-  return (
-    <div style={{ padding: '40px', textAlign: 'center' }}>
-      <h1>Board Not Found</h1>
-      <p>This board doesn't exist or may have been deleted.</p>
 
-      <button onClick={() => navigate('/boards')}>
-        Back to Boards
-      </button>
-    </div>
-  )
-}
+  const { boards, setBoards, loading } = useBoards()
+
+  if (loading) {
+    return <p>Loading board...</p>
+  }
+
+  // Find board using its MongoDB ID
+  const board = boards.find(
+  (board) => String(board._id) === String(boardId)
+)
+
+  if (!board) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <h1>Board Not Found</h1>
+        <p>This board doesn't exist or may have been deleted.</p>
+
+        <button onClick={() => navigate('/boards')}>
+          Back to Boards
+        </button>
+      </div>
+    )
+  }
+
+  // Check whether the current user has access
+  // Check whether the current user has access
+const currentUserId = currentUser?._id || currentUser?.id
+
+const getUserId = (user) =>
+  typeof user === 'object' ? user?._id : user
 
 const hasAccess =
-  board.owner === currentUser.email ||
-  board.members.includes(currentUser.email)
-
-if (!hasAccess) {
-  return (
-    <div style={{ padding: '40px', textAlign: 'center' }}>
-      <h1>Access Denied</h1>
-      <p>You don't have permission to view this board.</p>
-
-      <button onClick={() => navigate('/boards')}>
-        Back to Boards
-      </button>
-    </div>
-  )
-}
-const handleUpdateTitle = (newTitle) => {
-  setBoards(
-    boards.map((b) =>
-      b.id === Number(boardId)
-        ? { ...b, title: newTitle }
-        : b
-    )
-  )
-}
-const handleAddMember = (email) => {
-  setBoards(
-    boards.map((b) =>
-      b.id === Number(boardId)
-        ? { ...b, members: [...b.members, email] }
-        : b
-    )
-  )
-}
-const handleRemoveMember = (email) => {
-  setBoards(
-    boards.map((b) =>
-      b.id === Number(boardId)
-        ? {
-            ...b,
-            members: b.members.filter(
-              (member) => member !== email
-            ),
-          }
-        : b
-    )
-  )
-}
-const handleDeleteBoard = () => {
-  setBoards(
-    boards.filter((b) => b.id !== Number(boardId))
+  getUserId(board.owner) === currentUserId ||
+  board.members?.some(
+    (member) => getUserId(member) === currentUserId
   )
 
-  navigate('/boards')
-}
-  if (!board) {
-    return <h1>Board not found</h1>
+  if (!hasAccess) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <h1>Access Denied</h1>
+        <p>You don't have permission to view this board.</p>
+
+        <button onClick={() => navigate('/boards')}>
+          Back to Boards
+        </button>
+      </div>
+    )
+  }
+
+  // Update board title
+  const handleUpdateTitle = async (newTitle) => {
+    try {
+      await api.put(`/boards/${boardId}`, {
+        title: newTitle
+      })
+
+      setBoards((prevBoards) =>
+        prevBoards.map((b) =>
+          b._id === boardId
+            ? { ...b, title: newTitle }
+            : b
+        )
+      )
+    } catch (error) {
+      console.error('Failed to update board title:', error)
+
+      alert(
+        error.response?.data?.message ||
+        'Failed to update board title.'
+      )
+    }
+  }
+
+  // Invite a member
+  const handleAddMember = async (email) => {
+    try {
+      await api.post(`/boards/${boardId}/members`, {
+        email: email.trim()
+      })
+
+      const response = await api.get(
+        `/boards/${boardId}/members`
+      )
+
+      const updatedMembers = response.data.members
+
+      setBoards((prevBoards) =>
+        prevBoards.map((b) =>
+          b._id === boardId
+            ? { ...b, members: updatedMembers }
+            : b
+        )
+      )
+
+      alert('Member invited successfully!')
+    } catch (error) {
+      console.error('Failed to invite member:', error)
+
+      alert(
+        error.response?.data?.message ||
+        'Failed to invite member.'
+      )
+    }
+  }
+
+  // Remove a member
+  const handleRemoveMember = async (memberId) => {
+    try {
+      await api.delete(
+        `/boards/${boardId}/members/${memberId}`
+      )
+
+      const response = await api.get(
+        `/boards/${boardId}/members`
+      )
+
+      const updatedMembers = response.data.members
+
+      setBoards((prevBoards) =>
+        prevBoards.map((b) =>
+          b._id === boardId
+            ? { ...b, members: updatedMembers }
+            : b
+        )
+      )
+
+      alert('Member removed successfully!')
+    } catch (error) {
+      console.error('Failed to remove member:', error)
+
+      alert(
+        error.response?.data?.message ||
+        'Failed to remove member.'
+      )
+    }
+  }
+
+  // Delete board
+  const handleDeleteBoard = async () => {
+    try {
+      await api.delete(`/boards/${boardId}`)
+
+      setBoards((prevBoards) =>
+        prevBoards.filter((b) => b._id !== boardId)
+      )
+
+      navigate('/boards')
+    } catch (error) {
+      console.error('Failed to delete board:', error)
+
+      alert(
+        error.response?.data?.message ||
+        'Failed to delete board.'
+      )
+    }
   }
 
   return (
@@ -96,18 +181,17 @@ const handleDeleteBoard = () => {
       }}
     >
       <BoardHeader
-  board={board}
-  onUpdateTitle={handleUpdateTitle}
-  onAddMember={handleAddMember}
-  onRemoveMember={handleRemoveMember}
-  onDeleteBoard={handleDeleteBoard}
-/>
-  <BoardProvider>
+        board={board}
+        onUpdateTitle={handleUpdateTitle}
+        onAddMember={handleAddMember}
+        onRemoveMember={handleRemoveMember}
+        onDeleteBoard={handleDeleteBoard}
+      />
 
-
-    <FilterBar />
-    <BoardCanvas boardId={board.id} />
-  </BoardProvider> 
+      <BoardProvider>
+        <FilterBar />
+        <BoardCanvas boardId={board._id} />
+      </BoardProvider>
     </div>
   )
 }
