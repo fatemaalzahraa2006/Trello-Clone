@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const List = require('../models/List');
-// TODO (M4): once the Card model exists, require it here and delete a list's cards with it.
-// const Card = require('../models/Card');
+const Card = require('../models/Card');
 
 // Returns an error message if the title is invalid, otherwise null
 const getTitleError = (title) => {
@@ -230,9 +229,8 @@ const deleteList = async (req, res) => {
             });
         }
 
-        // TODO (M4): delete the cards of this list too
-        // await Card.deleteMany({ list: list._id });
-
+                // Delete the cards of this list first, so none are left behind
+        await Card.deleteMany({ list: list._id });
         await list.deleteOne();
 
         // Close the gap so positions stay 1..n

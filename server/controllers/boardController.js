@@ -3,6 +3,7 @@ const Board = require('../models/Board');
 const User = require('../models/User');
 //m3
 const List = require('../models/List');
+const Card = require('../models/Card');
 const mongoose = require('mongoose');
 
 // CREATE A BOARD
@@ -262,10 +263,12 @@ const deleteBoard = async (req, res) => {
     try {
         const board = req.board;
 
-        //m3 
-        // Delete the board's lists first, so none are left behind
+                //m3 
+        // Delete the cards of the board's lists first, then the lists
+        const boardLists = await List.find({ board: board._id }).select('_id');
+        await Card.deleteMany({ list: { $in: boardLists.map((l) => l._id) } });
         await List.deleteMany({ board: board._id });
-        //m3 end 
+        //m3 end
 
         await board.deleteOne();
 
