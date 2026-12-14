@@ -7,6 +7,8 @@ const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const app = express();
+//list
+const listRoutes = require('./routes/listRoutes');
 
 // Middleware
 app.use(cors({
@@ -20,6 +22,10 @@ app.use(express.json({ limit: '4mb' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/boards', boardRoutes);
+app.use('/api/lists', listRoutes);
+//list
+app.use('/api/boards', listRoutes);
+
 // Test route
 app.get('/', (req, res) => {
     res.send('Trello Clone API is running');
