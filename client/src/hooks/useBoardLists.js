@@ -1,70 +1,155 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import api from "../services/api";
 
-// TEMPORARY mock lists. Replaced by real data when the backend exists.
-const initialLists = [
-  { id: "l1", title: "To do", position: 1 },
-  { id: "l2", title: "In progress", position: 2 },
-  { id: "l3", title: "Done", position: 3 },
-];
+// The server uses MongoDB's "_id"; the list components read "id".
+const toList = (serverList) => ({
+  id: serverList._id,
+  boardId: serverList.board,
+  title: serverList.title,
+  position: serverList.position,
+});
+
+const getErrorMessage = (error, fallback) =>
+  error.response?.data?.message || fallback;
 
 export default function useBoardLists(boardId) {
-  const [lists, setLists] = useState(() =>
-    initialLists.map((list) => ({ ...list, boardId }))
-  );
-    // TEMPORARY: fake loading delay so the skeleton can be seen.
-  // Remove this when real data comes from the backend.
+  const [lists, setLists] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => setIsLoading(false), 600);
-    return () => clearTimeout(timer);
+  const [error, setError] = useState(null);
+
+  // Always holds the latest lists, so the functions below never read an old copy.
+  const listsRef = useRef([]);
+
+  const applyLists = useCallback((nextLists) => {
+    listsRef.current = nextLists;
+    setLists(nextLists);
+  }, []);
+
+  const fetchLists = useCallback(async () => {
+    const response = await api.get(`/boards/${boardId}/lists`);
+    return response.data.lists.map(toList);
   }, [boardId]);
 
+  // Load the board's lists when the board opens
+  useEffect(() => {
+    let cancelled = false;
 
+    async function loadLists() {
+      setIsLoading(true);
+      setError(null);
+      applyLists([]);
 
-  const sortedLists = [...lists].sort((a, b) => a.position - b.position);
+      try {
+        const loaded = await fetchLists();
+        if (!cancelled) applyLists(loaded);
+      } catch (err) {
+        console.error("Failed to load lists:", err);
+        if (!cancelled) setError(getErrorMessage(err, "Failed to load lists."));
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
 
-  // Returns true if the list was added (empty titles are rejected).
+    loadLists();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchLists, applyLists]);
+
+  // When a request fails: show the message, then reload the real lists from the server.
+  const resync = useCallback(
+    async (err, fallback) => {
+      console.error(fallback, err);
+      setError(getErrorMessage(err, fallback));
+      try {
+        applyLists(await fetchLists());
+      } catch {
+        // Keep what is on screen if even the reload fails.
+      }
+    },
+    [applyLists, fetchLists]
+  );
+
+  // Returns true if the title is valid (the form clears itself), false if it is empty.
   const addList = (title) => {
     const cleanTitle = title.trim();
     if (!cleanTitle) return false;
-    setLists((prev) => {
-      const nextPosition = prev.length
-        ? Math.max(...prev.map((l) => l.position)) + 1
-        : 1;
-      return [
-        ...prev,
-        { id: `l${Date.now()}`, boardId, title: cleanTitle, position: nextPosition },
-      ];
-    });
+
+    setError(null);
+    api
+      .post(`/boards/${boardId}/lists`, { title: cleanTitle })
+      .then((response) => {
+        applyLists([...listsRef.current, toList(response.data.list)]);
+      })
+      .catch((err) => {
+        console.error("Failed to add list:", err);
+        setError(getErrorMessage(err, "Failed to add list."));
+      });
+
     return true;
   };
 
   const renameList = (id, title) => {
     const cleanTitle = title.trim();
     if (!cleanTitle) return false;
-    setLists((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, title: cleanTitle } : l))
+
+    // Update the screen first, then tell the server.
+    applyLists(
+      listsRef.current.map((l) =>
+        l.id === id ? { ...l, title: cleanTitle } : l
+      )
     );
+    api
+      .put(`/boards/${boardId}/lists/${id}`, { title: cleanTitle })
+      .catch((err) => resync(err, "Failed to rename list."));
+
     return true;
   };
 
   const deleteList = (id) => {
-    setLists((prev) => prev.filter((l) => l.id !== id));
+    applyLists(listsRef.current.filter((l) => l.id !== id));
+    api
+      .delete(`/boards/${boardId}/lists/${id}`)
+      .catch((err) => resync(err, "Failed to delete list."));
   };
 
   // Moves a list to the place of another one, then renumbers positions 1..n.
   const reorderLists = (activeId, overId) => {
-    setLists((prev) => {
-      const sorted = [...prev].sort((a, b) => a.position - b.position);
-      const from = sorted.findIndex((l) => l.id === activeId);
-      const to = sorted.findIndex((l) => l.id === overId);
-      if (from < 0 || to < 0 || from === to) return prev;
-      const [moved] = sorted.splice(from, 1);
-      sorted.splice(to, 0, moved);
-      return sorted.map((l, index) => ({ ...l, position: index + 1 }));
-    });
+    const sorted = [...listsRef.current].sort((a, b) => a.position - b.position);
+    const from = sorted.findIndex((l) => l.id === activeId);
+    const to = sorted.findIndex((l) => l.id === overId);
+    if (from < 0 || to < 0 || from === to) return;
+
+    const [moved] = sorted.splice(from, 1);
+    sorted.splice(to, 0, moved);
+    const reordered = sorted.map((l, index) => ({ ...l, position: index + 1 }));
+
+    applyLists(reordered);
+    api
+      .put(`/boards/${boardId}/lists/order`, { order: reordered.map((l) => l.id) })
+      .catch((err) => resync(err, "Failed to reorder lists."));
   };
 
-  return { lists: sortedLists,isLoading, addList, renameList, deleteList, reorderLists };
+  const clearError = () => setError(null);
+
+  const sortedLists = [...lists].sort((a, b) => a.position - b.position);
+
+  return {
+    lists: sortedLists,
+    isLoading,
+    error,
+    clearError,
+    addList,
+    renameList,
+    deleteList,
+    reorderLists,
+  };
 }
+
+
+
+
+
+
+  
