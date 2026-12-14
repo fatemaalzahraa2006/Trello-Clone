@@ -1,13 +1,15 @@
 require('dotenv').config();
-
+const http = require('http');
+const { initSocket } = require('./socket');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const boardRoutes = require('./routes/boardRoutes');
+const searchRoutes = require('./routes/seaarch');
 const app = express();
-
+app.use("/api", searchRoutes);
 // Middleware
 app.use(cors({
     origin: 'http://localhost:5173'
@@ -49,5 +51,7 @@ const startServer = async () => {
         console.error('Server startup failed:', error);
     }
 };
-
+const httpServer = http.createServer(app);
+const io = initSocket(httpServer, 'http://localhost:5173');
+app.set('io', io);
 startServer();
