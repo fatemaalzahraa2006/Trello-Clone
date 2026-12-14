@@ -188,7 +188,7 @@ const hasAccess =
         onDeleteBoard={handleDeleteBoard}
       />
 
-      <BoardProvider>
+      <BoardProvider boardId={board._id}>
         <FilterBar />
         <BoardCanvas boardId={board._id} />
       </BoardProvider>

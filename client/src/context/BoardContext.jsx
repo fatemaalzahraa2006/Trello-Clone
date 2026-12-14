@@ -1,11 +1,10 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { mockCards, boardLabels } from "../mockData";
 import * as cardApi from "../services/cardService";
-
+import api from "../services/api";
 const BoardContext = createContext(null);
 
-// Temporary: the lists that exist on the board for now
-const LISTS_TO_LOAD = ["l1", "l2"];
+
 
 // Only these fields are stored by the backend. Labels, assignees and
 // comments are still local until M5's backend exists.
@@ -23,30 +22,35 @@ function reindex(cards) {
   });
 }
 
-export function BoardProvider({ children }) {
+export function BoardProvider({ children, boardId }) {
   const [cards, setCards] = useState(mockCards);
   const [filterLabelId, setFilterLabelId] = useState(null); //malak
   const [labels, setLabels] = useState(boardLabels); //malak
 
   // Load the cards from the backend. If it fails (server off, not logged in),
   // we keep the mock cards so the app still works.
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const lists = await Promise.all(
-          LISTS_TO_LOAD.map((listId) => cardApi.fetchCards(listId))
-        );
-        if (!cancelled) setCards(lists.flat());
-      } catch (error) {
-        console.error("Could not load cards, using mock data", error);
-      }
+useEffect(() => {
+  let cancelled = false;
+
+  async function load() {
+    try {
+      const { data } = await api.get(`/boards/${boardId}/lists`);
+      const lists = await Promise.all(
+        data.lists.map((list) => cardApi.fetchCards(list._id))
+      );
+
+      if (!cancelled) setCards(lists.flat());
+    } catch (error) {
+      console.error("Could not load cards, using mock data", error);
     }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }
+
+  if (boardId) load();
+
+  return () => {
+    cancelled = true;
+  };
+}, [boardId]);
 
   function getCardsByList(listId) {
     return cards
