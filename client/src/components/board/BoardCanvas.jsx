@@ -31,8 +31,10 @@ import ListSkeleton from "./ListSkeleton";
 import EmptyBoard from "./EmptyBoard";
 
 export default function BoardCanvas({ boardId, onSelectCard }) {
-  const { lists, isLoading, addList, renameList, deleteList, reorderLists } =
+  /* m3*/
+    const { lists, isLoading, error, clearError, addList, renameList, deleteList, reorderLists } =
     useBoardLists(boardId);
+    
   const { getCardsByList, addCard, updateCard, deleteCard, moveCard } = useBoard();
 
   const [listToDelete, setListToDelete] = useState(null);
@@ -123,6 +125,14 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
 
   return (
     <div className="board-canvas">
+      {/* Show an error banner above the empty-board state if an action fails - m3*/}
+      {error && (
+        <div className="board-error" role="alert">
+          <span>{error}</span>
+          <button onClick={clearError} aria-label="Dismiss error">×</button>
+        </div>
+      )}
+
       {lists.length === 0 && <EmptyBoard />}
         
 
