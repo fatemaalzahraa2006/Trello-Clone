@@ -9,6 +9,8 @@ const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 
 const app = express();
+//list
+const listRoutes = require('./routes/listRoutes');
 
 // Middleware
 app.use(cors({
@@ -23,6 +25,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/cards', cardRoutes);
 app.use('/api/boards', boardRoutes);
+app.use('/api/lists', listRoutes);
+//list
+app.use('/api/boards', listRoutes);
 
 // Test route
 app.get('/', (req, res) => {

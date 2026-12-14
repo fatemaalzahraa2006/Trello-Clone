@@ -1,6 +1,8 @@
 
 const Board = require('../models/Board');
 const User = require('../models/User');
+//m3
+const List = require('../models/List');
 const mongoose = require('mongoose');
 
 // CREATE A BOARD
@@ -259,6 +261,11 @@ const removeMember = async (req, res) => {
 const deleteBoard = async (req, res) => {
     try {
         const board = req.board;
+
+        //m3 
+        // Delete the board's lists first, so none are left behind
+        await List.deleteMany({ board: board._id });
+        //m3 end 
 
         await board.deleteOne();
 
