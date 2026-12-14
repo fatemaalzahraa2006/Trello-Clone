@@ -6,10 +6,14 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
+const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
+const listRoutes = require('./routes/listRoutes');
 const searchRoutes = require('./routes/seaarch');
+// const summarizeRoutes = require('./routes/summarize'); // enable once M5's Comment model is merged
+
 const app = express();
-app.use("/api", searchRoutes);
+
 // Middleware
 app.use(cors({
     origin: 'http://localhost:5173'
@@ -21,7 +25,15 @@ app.use(express.json({ limit: '4mb' }));
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/cards', cardRoutes);
 app.use('/api/boards', boardRoutes);
+app.use('/api/lists', listRoutes);
+//list
+app.use('/api/boards', listRoutes);
+// search (M6)
+app.use('/api', searchRoutes);
+// app.use('/api', summarizeRoutes);
+
 // Test route
 app.get('/', (req, res) => {
     res.send('Trello Clone API is running');
@@ -44,14 +56,18 @@ const startServer = async () => {
     try {
         await connectDB();
 
-        app.listen(process.env.PORT || 5000, () => {
-            console.log(`Server running on port ${process.env.PORT || 5000}`);
+        // Express and Socket.io share one HTTP server (M6)
+        const httpServer = http.createServer(app);
+        const io = initSocket(httpServer, 'http://localhost:5173');
+        app.set('io', io);
+
+        const port = process.env.PORT || 5000;
+        httpServer.listen(port, () => {
+            console.log('Server running on port ' + port);
         });
     } catch (error) {
         console.error('Server startup failed:', error);
     }
 };
-const httpServer = http.createServer(app);
-const io = initSocket(httpServer, 'http://localhost:5173');
-app.set('io', io);
+
 startServer();

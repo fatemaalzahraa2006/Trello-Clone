@@ -1,0 +1,263 @@
+const mongoose = require('mongoose');
+const List = require('../models/List');
+const Card = require('../models/Card');
+
+// Returns an error message if the title is invalid, otherwise null
+const getTitleError = (title) => {
+    if (typeof title !== 'string' || !title.trim()) {
+        return 'List title is required';
+    }
+
+    if (title.trim().length > 100) {
+        return 'List title cannot exceed 100 characters';
+    }
+
+    return null;
+};
+
+// Re-number a board's lists as 1, 2, 3... with no gaps for whenever a list is deleted.
+const renumberLists = async (boardId) => {
+    const lists = await List.find({ board: boardId })
+        .sort({ position: 1, _id: 1 })
+        .select('_id position');
+
+    const operations = [];
+
+    lists.forEach((list, index) => { 
+        if (list.position !== index + 1) {
+            operations.push({
+                updateOne: {
+                    filter: { _id: list._id },
+                    update: { $set: { position: index + 1 } }
+                }
+            });
+        }
+    });
+
+    if (operations.length > 0) {
+        await List.bulkWrite(operations);
+    }
+};
+
+
+// GET ALL LISTS OF A BOARD (in order)
+const getLists = async (req, res) => {
+    try {
+        const lists = await List.find({ board: req.board._id })
+            .sort({ position: 1 });
+
+        res.status(200).json({ lists });
+
+    } catch (error) {
+        console.error('Get lists error:', error);
+
+        res.status(500).json({
+            message: 'Server error while retrieving lists'
+        });
+    }
+};
+
+
+// CREATE A LIST (added at the end of the board)
+const createList = async (req, res) => {
+    try {
+        const { title } = req.body || {};
+
+        const titleError = getTitleError(title);
+
+        if (titleError) {
+            return res.status(400).json({
+                message: titleError
+            });
+        }
+
+        const lastList = await List.findOne({ board: req.board._id })
+            .sort({ position: -1 });
+
+        const position = lastList ? lastList.position + 1 : 1;
+
+        const list = await List.create({
+            title: title.trim(),
+            board: req.board._id,
+            position
+        });
+
+        res.status(201).json({
+            message: 'List created successfully',
+            list
+        });
+
+    } catch (error) {
+        console.error('Create list error:', error);
+
+        res.status(500).json({
+            message: 'Server error while creating list'
+        });
+    }
+};
+
+
+// RENAME A LIST
+const renameList = async (req, res) => {
+    try {
+        const { listId } = req.params;
+        const { title } = req.body || {};
+
+        if (!mongoose.Types.ObjectId.isValid(listId)) {
+            return res.status(400).json({
+                message: 'Invalid list ID'
+            });
+        }
+
+        const titleError = getTitleError(title);
+
+        if (titleError) {
+            return res.status(400).json({
+                message: titleError
+            });
+        }
+
+        // Look the list up inside this board only
+        const list = await List.findOne({
+            _id: listId,
+            board: req.board._id
+        });
+
+        if (!list) {
+            return res.status(404).json({
+                message: 'List not found'
+            });
+        }
+
+        list.title = title.trim();
+
+        await list.save();
+
+        res.status(200).json({
+            message: 'List renamed successfully',
+            list
+        });
+
+    } catch (error) {
+        console.error('Rename list error:', error);
+
+        res.status(500).json({
+            message: 'Server error while renaming list'
+        });
+    }
+};
+
+
+// REORDER LISTS
+// Body: { "order": ["<listId>", "<listId>", ...] } = every list of the board, in the new order
+// The order array must contain every list of this board exactly once;  no duplicates so no missing lists
+const reorderLists = async (req, res) => {
+    try {
+        const { order } = req.body || {};
+
+        if (!Array.isArray(order) || !order.every(id => typeof id === 'string')) {
+            return res.status(400).json({
+                message: 'Order must be an array of list IDs'
+            });
+        }
+
+        const boardLists = await List.find({ board: req.board._id })
+            .select('_id');
+
+        const existingIds = boardLists.map(list => list._id.toString());
+
+        // The array must contain every list of this board exactly once
+        const isSameSet =
+            order.length === existingIds.length &&
+            new Set(order).size === order.length &&
+            order.every(id => existingIds.includes(id));
+
+        if (!isSameSet) {
+            return res.status(400).json({
+                message: 'Order must contain every list of this board exactly once'
+            });
+        }
+
+        if (order.length > 0) {
+            await List.bulkWrite(
+                order.map((id, index) => ({
+                    updateOne: {
+                        filter: { _id: id, board: req.board._id },
+                        update: { $set: { position: index + 1 } }
+                    }
+                }))
+            );
+        }
+
+        const lists = await List.find({ board: req.board._id })
+            .sort({ position: 1 });
+
+        res.status(200).json({
+            message: 'Lists reordered successfully',
+            lists
+        });
+
+    } catch (error) {
+        console.error('Reorder lists error:', error);
+
+        res.status(500).json({
+            message: 'Server error while reordering lists'
+        });
+    }
+};
+
+
+// DELETE A LIST
+const deleteList = async (req, res) => {
+    try {
+        const { listId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(listId)) {
+            return res.status(400).json({
+                message: 'Invalid list ID'
+            });
+        }
+
+        const list = await List.findOne({
+            _id: listId,
+            board: req.board._id
+        });
+
+        if (!list) {
+            return res.status(404).json({
+                message: 'List not found'
+            });
+        }
+
+                // Delete the cards of this list first, so none are left behind
+        await Card.deleteMany({ list: list._id });
+        await list.deleteOne();
+
+        // Close the gap so positions stay 1..n
+        await renumberLists(req.board._id);
+
+        const lists = await List.find({ board: req.board._id })
+            .sort({ position: 1 });
+
+        res.status(200).json({
+            message: 'List deleted successfully',
+            lists
+        });
+
+    } catch (error) {
+        console.error('Delete list error:', error);
+
+        res.status(500).json({
+            message: 'Server error while deleting list'
+        });
+    }
+};
+
+
+module.exports = {
+    getLists,
+    createList,
+    renameList,
+    reorderLists,
+    deleteList
+};

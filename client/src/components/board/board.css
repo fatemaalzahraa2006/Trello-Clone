@@ -291,3 +291,29 @@
 .list-skeleton {
   flex: 0 0 min(272px, 85vw);
 }
+
+/* Error message when a request to the server fails - m3 backend*/
+.board-error {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 90vw;
+  padding: 10px 16px;
+  color: #fff;
+  background: #c9372c;
+  border-radius: 3px;
+  box-shadow: 0 4px 8px rgba(9, 30, 66, 0.35);
+  transform: translateX(-50%);
+}
+
+.board-error button {
+  font-size: 18px;
+  line-height: 1;
+  color: #fff;
+  background: transparent;
+  border: none;
+}

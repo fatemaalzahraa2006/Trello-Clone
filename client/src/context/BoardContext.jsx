@@ -1,7 +1,17 @@
-import { createContext, useContext, useState } from "react";
-//import { mockCards } from "../mockData";
+import { createContext, useContext, useState, useEffect } from "react";
 import { mockCards, boardLabels } from "../mockData";
+import * as cardApi from "../services/cardService";
+import api from "../services/api";
 const BoardContext = createContext(null);
+
+
+
+// Only these fields are stored by the backend. Labels, assignees and
+// comments are still local until M5's backend exists.
+const SERVER_FIELDS = ["title", "description", "dueDate", "completed"];
+
+// Mock cards have ids like "c1". Real cards have a 24-character database id.
+const isServerId = (id) => /^[a-f\d]{24}$/i.test(String(id));
 
 // Give every card a position that matches its order inside its own list
 function reindex(cards) {
@@ -12,43 +22,89 @@ function reindex(cards) {
   });
 }
 
-export function BoardProvider({ children }) {
+export function BoardProvider({ children, boardId }) {
   const [cards, setCards] = useState(mockCards);
-  const [filterLabelId, setFilterLabelId] = useState(null);//malak
-  const [labels, setLabels] = useState(boardLabels);//malak
+  const [filterLabelId, setFilterLabelId] = useState(null); //malak
+  const [labels, setLabels] = useState(boardLabels); //malak
 
+  // Load the cards from the backend. If it fails (server off, not logged in),
+  // we keep the mock cards so the app still works.
+useEffect(() => {
+  let cancelled = false;
+
+  async function load() {
+    try {
+      const { data } = await api.get(`/boards/${boardId}/lists`);
+      const lists = await Promise.all(
+        data.lists.map((list) => cardApi.fetchCards(list._id))
+      );
+
+      if (!cancelled) setCards(lists.flat());
+    } catch (error) {
+      console.error("Could not load cards, using mock data", error);
+    }
+  }
+
+  if (boardId) load();
+
+  return () => {
+    cancelled = true;
+  };
+}, [boardId]);
 
   function getCardsByList(listId) {
     return cards
       .filter((c) => c.listId === listId)
-      .filter((c) => !filterLabelId || c.labels.some((l) => l.id === filterLabelId))//malak 
+      .filter((c) => !filterLabelId || c.labels.some((l) => l.id === filterLabelId)) //malak
       .sort((a, b) => a.position - b.position);
   }
 
-  function addCard(listId, title) {
-    const newCard = {
-      id: "c" + Date.now(),
-      listId,
-      title,
-      position: cards.filter((c) => c.listId === listId).length + 1,
-      labels: [],
-      dueDate: null,
-      assignees: [],
-      commentCount: 0,
-    };
-    setCards([...cards, newCard]);
+  // Create: we wait for the server because it gives the card its real id
+  async function addCard(listId, title) {
+    try {
+      const card = await cardApi.createCard(listId, title);
+      setCards((prev) => [...prev, card]);
+    } catch (error) {
+      console.error("Could not create card", error);
+    }
   }
 
-  function updateCard(id, changes) {
-    setCards(cards.map((c) => (c.id === id ? { ...c, ...changes } : c)));
+  // Optimistic: change the screen first, undo if the server refuses
+  async function updateCard(id, changes) {
+    const snapshot = cards;
+    setCards((prev) => prev.map((c) => (c.id === id ? { ...c, ...changes } : c)));
+
+    const serverChanges = {};
+    for (const key of SERVER_FIELDS) {
+      if (changes[key] !== undefined) serverChanges[key] = changes[key];
+    }
+    if (!isServerId(id) || Object.keys(serverChanges).length === 0) return;
+
+    try {
+      await cardApi.updateCard(id, serverChanges);
+    } catch (error) {
+      console.error("Could not update card", error);
+      setCards(snapshot);
+    }
   }
 
-  function deleteCard(id) {
-    setCards(cards.filter((c) => c.id !== id));
+  async function deleteCard(id) {
+    const snapshot = cards;
+    setCards((prev) => prev.filter((c) => c.id !== id));
+    if (!isServerId(id)) return;
+
+    try {
+      await cardApi.deleteCard(id);
+    } catch (error) {
+      console.error("Could not delete card", error);
+      setCards(snapshot);
+    }
   }
 
   // The one function for every move: same list (reorder) or another list (move)
-  function moveCard(cardId, toListId, newIndex) {
+  async function moveCard(cardId, toListId, newIndex) {
+    const snapshot = cards;
+
     setCards((prev) => {
       const card = prev.find((c) => c.id === cardId);
       if (!card) return prev;
@@ -62,47 +118,56 @@ export function BoardProvider({ children }) {
       target.splice(newIndex, 0, { ...card, listId: toListId });
       return reindex([...rest, ...target]);
     });
+
+    if (!isServerId(cardId)) return;
+
+    try {
+      await cardApi.moveCard(cardId, toListId, newIndex);
+    } catch (error) {
+      console.error("Could not move card", error);
+      setCards(snapshot);
+    }
   }
+
   //malak
   function addComment(cardId, text) {
-  const newComment = {
-    id: "cm" + Date.now(),
-    authorId: "u3",
-    authorName: "Mal",
-    text,
-    createdAt: new Date().toISOString(),
-  };
-  setCards(cards.map((c) =>
-    c.id === cardId
-      ? { ...c, comments: [...(c.comments || []), newComment], commentCount: (c.commentCount || 0) + 1 }
-      : c
-  ));
-}
+    const newComment = {
+      id: "cm" + Date.now(),
+      authorId: "u3",
+      authorName: "Mal",
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    setCards(cards.map((c) =>
+      c.id === cardId
+        ? { ...c, comments: [...(c.comments || []), newComment], commentCount: (c.commentCount || 0) + 1 }
+        : c
+    ));
+  }
 
-function updateComment(cardId, commentId, newText) {
-  setCards(cards.map((c) =>
-    c.id === cardId
-      ? { ...c, comments: c.comments.map((cm) => cm.id === commentId ? { ...cm, text: newText } : cm) }
-      : c
-  ));
-}
+  function updateComment(cardId, commentId, newText) {
+    setCards(cards.map((c) =>
+      c.id === cardId
+        ? { ...c, comments: c.comments.map((cm) => cm.id === commentId ? { ...cm, text: newText } : cm) }
+        : c
+    ));
+  }
 
-function deleteComment(cardId, commentId) {
-  setCards(cards.map((c) =>
-    c.id === cardId
-      ? { ...c, comments: c.comments.filter((cm) => cm.id !== commentId), commentCount: Math.max(0, (c.commentCount || 0) - 1) }
-      : c
-  ));
-}
-function updateLabel(id, changes) {
-  setLabels(labels.map((l) => (l.id === id ? { ...l, ...changes } : l)));
-}
+  function deleteComment(cardId, commentId) {
+    setCards(cards.map((c) =>
+      c.id === cardId
+        ? { ...c, comments: c.comments.filter((cm) => cm.id !== commentId), commentCount: Math.max(0, (c.commentCount || 0) - 1) }
+        : c
+    ));
+  }
 
-  //const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard };
+  function updateLabel(id, changes) {
+    setLabels(labels.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+  }
+
   const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment };
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 }
-
 
 export function useBoard() {
   return useContext(BoardContext);
