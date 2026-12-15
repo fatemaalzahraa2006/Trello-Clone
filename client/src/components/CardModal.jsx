@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext";
 import "./CardModal.css";
 import Summarize from "./card-modal/Summarize";//m6
 //import { boardMembers } from "../mockData";
-import { boardMembers, boardLabels } from "../mockData";
 // Does this list contain an item with this id?
 function listHasId(list, id) {
   for (let i = 0; i < list.length; i++) {
@@ -18,8 +17,7 @@ export default function CardModal({ cardId, onClose }) {
  //const { cards } = useBoard();
   //const card = cards.find((c) => c.id === cardId);
 
-  const { cards, updateCard, addComment, updateComment, deleteComment, labels, updateLabel, loadComments } = useBoard();
-  const { currentUser } = useAuth();
+  const { cards, updateCard, addComment, updateComment, deleteComment, labels, updateLabel, createLabel, deleteLabel, addLabelToCard, removeLabelFromCard, loadComments, members, addAssignee, removeAssignee, setDueDate } = useBoard();
   const card = cards.find((c) => c.id === cardId);
   const cardTitle = card ? card.title : "";
  // const [titleDraft, setTitleDraft] = useState(card.title);
@@ -96,33 +94,49 @@ const dueDateStatus = getDueDateStatus();
       </div>
       <div className="modal-section">
         <h3>Due Date</h3>
-         {card.dueDate && (
+        {card.dueDate && (
             <div className="modal-due">
               <input
                 type="date"
-                 value={card.dueDate}
-                 onChange={(e) => updateCard(card.id, { dueDate: e.target.value })}
-             />
-        <button
-          className={`due-badge due-badge--${dueDateStatus}`}
-          onClick={() => {
-            const newCompleted = !completed;
-            setCompleted(newCompleted);
-            updateCard(card.id, { completed: newCompleted });
-        }}
-      >
-        {completed ? "Complete" : dueDateStatus === "overdue" ? "incomplete" : dueDateStatus === "due-soon" ? "Due Soon" : "Mark Complete"}
-      </button>
-    </div>
-   )}
-  {!card.dueDate && (
-    <button
-      className="modal-add-btn"
-      onClick={() => updateCard(card.id, { dueDate: new Date().toISOString().split("T")[0] })}
-    >
-      + Add due date
-    </button>
-  )}
+                value={card.dueDate}
+                onChange={(e) => {
+                  if (e.target.value === "") {
+                    setCompleted(false);
+                    setDueDate(card.id, { dueDate: null });
+                  } else {
+                    setDueDate(card.id, { dueDate: e.target.value });
+                  }
+                }}
+              />
+              <button
+                className={`due-badge due-badge--${dueDateStatus}`}
+                onClick={() => {
+                  const newCompleted = !completed;
+                  setCompleted(newCompleted);
+                  setDueDate(card.id, { completed: newCompleted });
+                }}
+              >
+                {completed ? "Complete" : dueDateStatus === "overdue" ? "incomplete" : dueDateStatus === "due-soon" ? "Due Soon" : "Mark Complete"}
+              </button>
+              <button
+                className="modal-add-btn"
+                onClick={() => {
+                  setCompleted(false);
+                  setDueDate(card.id, { dueDate: null });
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          )}
+          {!card.dueDate && (
+            <button
+              className="modal-add-btn"
+              onClick={() => setDueDate(card.id, { dueDate: new Date().toISOString().split("T")[0] })}
+            >
+              + Add due date
+            </button>
+          )}
     </div>
     <div className="modal-section">
       <h3>Assignees</h3>
@@ -130,29 +144,21 @@ const dueDateStatus = getDueDateStatus();
         {card.assignees.map((member) => (
          <div key={member.id} className="assignee-chip">
             <span>{member.name}</span>
-            <button onClick={() =>
-              updateCard(card.id, {
-               assignees: card.assignees.filter((a) => a.id !== member.id),
-              })
-        }>×</button>
+            <button onClick={() => removeAssignee(card.id, member.id)}>×</button>
       </div>
     ))}
   </div>
 
-  {boardMembers.filter((m) => !card.assignees.some((a) => a.id === m.id)).length > 0 && (
+   {members.filter((m) => !listHasId(card.assignees, m.id)).length > 0 && (
     <div className="modal-member-list">
       <p>Add member:</p>
-      {boardMembers
-        .filter((m) => !card.assignees.some((a) => a.id === m.id))
+      {members
+        .filter((m) => !listHasId(card.assignees, m.id))
         .map((member) => (
           <button
             key={member.id}
             className="modal-add-btn"
-            onClick={() =>
-              updateCard(card.id, {
-                assignees: [...card.assignees, member],
-              })
-            }
+            onClick={() => addAssignee(card.id, member)}
           >
             + {member.name}
           </button>

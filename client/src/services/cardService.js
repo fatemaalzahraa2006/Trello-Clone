@@ -15,7 +15,8 @@ function toCard(c) {
     // Labels, assignees and comments come from M5's backend later
     //labels: [],
     labels: c.labels, // label ids
-    assignees: [],
+    //assignees: [],
+    assignees: c.assignees, 
     comments: [],
     commentCount: 0,
   }

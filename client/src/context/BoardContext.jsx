@@ -4,6 +4,8 @@ import * as cardApi from "../services/cardService";
 import * as commentApi from "../services/commentService";
 import api from "../services/api";
 import * as labelApi from "../services/labelService";
+import * as assigneeApi from "../services/assigneeService";
+import * as dueDateApi from "../services/dueDateService";
 const BoardContext = createContext(null);
 
 
@@ -37,6 +39,7 @@ export function BoardProvider({ children, boardId }) {
   const [cards, setCards] = useState(mockCards);
   const [filterLabelId, setFilterLabelId] = useState(null); //malak
   const [labels, setLabels] = useState(boardLabels); //malak
+  const [members, setMembers] = useState([]); //malak
 
   // Load the cards from the backend. If it fails (server off, not logged in),
   // we keep the mock cards so the app still works.
@@ -47,19 +50,22 @@ useEffect(() => {
     try {
     
       const boardLabelsFromServer = await labelApi.fetchLabels(boardId);
+      const boardMembersFromServer = await assigneeApi.fetchBoardMembers(boardId);
       const { data } = await api.get(`/boards/${boardId}/lists`);
       const lists = await Promise.all(
         data.lists.map((list) => cardApi.fetchCards(list._id))
       );
       const allCards = lists.flat();
 
-      const cardsWithLabels = allCards.map((card) => {
-      const cardLabels = boardLabelsFromServer.filter((label) => idsInclude(card.labels, label.id));
-        return { ...card, labels: cardLabels };
+        const cardsWithLabels = allCards.map((card) => {
+        const cardLabels = boardLabelsFromServer.filter((label) => idsInclude(card.labels, label.id));
+        const cardAssignees = boardMembersFromServer.filter((member) => idsInclude(card.assignees, member.id));
+        return { ...card, labels: cardLabels, assignees: cardAssignees };
       });
 
       if (!cancelled) {
         setLabels(boardLabelsFromServer);
+        setMembers(boardMembersFromServer);
         setCards(cardsWithLabels);
       }
     } catch (error) {
@@ -336,8 +342,80 @@ useEffect(() => {
       console.error("Could not remove label from card", error);
     }
   }
+    //malak backend assignees
 
-  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, createLabel, deleteLabel, addLabelToCard, removeLabelFromCard, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment,loadComments };
+  // Is this person already assigned to this card?
+  function cardHasAssignee(card, memberId) {
+    for (let i = 0; i < card.assignees.length; i++) {
+      if (card.assignees[i].id === memberId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function addAssignee(cardId, member) {
+    try {
+      await assigneeApi.addAssignee(cardId, member.id);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          if (cardHasAssignee(c, member.id)) {
+            return c;
+          }
+          return { ...c, assignees: [...c.assignees, member] };
+        })
+      );
+    } catch (error) {
+      console.error("Could not assign member", error);
+    }
+  }
+
+  async function removeAssignee(cardId, memberId) {
+    try {
+      await assigneeApi.removeAssignee(cardId, memberId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const newAssignees = c.assignees.filter((a) => a.id !== memberId);
+          return { ...c, assignees: newAssignees };
+        })
+      );
+    } catch (error) {
+      console.error("Could not unassign member", error);
+    }
+  }
+    //malak: due dates go through their own endpoint
+  async function setDueDate(cardId, changes) {
+    try {
+      await dueDateApi.updateDueDate(cardId, changes);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const updatedCard = { ...c, ...changes };
+
+          // Same rule as the backend: no date means not completed
+          if (changes.dueDate === null) {
+            updatedCard.completed = false;
+          }
+          return updatedCard;
+        })
+      );
+    } catch (error) {
+      console.error("Could not update due date", error);
+    }
+  }
+
+  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, createLabel, deleteLabel, addLabelToCard, removeLabelFromCard, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment,loadComments ,members, addAssignee, removeAssignee,setDueDate};
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 }
 

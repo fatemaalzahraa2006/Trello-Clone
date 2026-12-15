@@ -9,6 +9,9 @@ const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 const labelRoutes = require('./routes/labelRoutes');
+const assigneeRoutes = require('./routes/assigneeRoutes');
+const dueDateRoutes = require('./routes/dueDateRoutes');
+
 const app = express();
 //list
 const listRoutes = require('./routes/listRoutes');
@@ -31,6 +34,9 @@ app.use('/api/lists', listRoutes);
 app.use('/api/boards', listRoutes);
 app.use('/api', commentRoutes);
 app.use('/api', labelRoutes);
+app.use('/api', assigneeRoutes);
+app.use('/api', dueDateRoutes);
+
 
 // Test route
 app.get('/', (req, res) => {
