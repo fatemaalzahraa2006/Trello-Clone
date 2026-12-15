@@ -16,7 +16,7 @@ router.get('/search', protect, async (req, res) => {
         const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(safe, 'i'); // case-insensitive "contains"
 
-        // 1) Boards this user belongs to (same rule as M2's "my boards")
+        // 1) Boards this user belongs to 
         const myBoards = await Board.find({ members: req.user._id })
             .select('title background');
         const boards = myBoards.filter((b) => regex.test(b.title)).slice(0, 10);

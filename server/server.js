@@ -10,7 +10,7 @@ const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const listRoutes = require('./routes/listRoutes');
 const searchRoutes = require('./routes/search');
-// const summarizeRoutes = require('./routes/summarize'); // enable after checking M5's Comment model
+const summarizeRoutes = require('./routes/summarize'); // enable after checking M5's Comment model
 const commentRoutes = require('./routes/commentRoutes');
 const labelRoutes = require('./routes/labelRoutes');
 const assigneeRoutes = require('./routes/assigneeRoutes');
@@ -36,7 +36,7 @@ app.use('/api/lists', listRoutes);
 app.use('/api/boards', listRoutes);
 // search (M6)
 app.use('/api', searchRoutes);
-// app.use('/api', summarizeRoutes);
+app.use('/api', summarizeRoutes);
 app.use('/api', commentRoutes);
 app.use('/api', labelRoutes);
 app.use('/api', assigneeRoutes);

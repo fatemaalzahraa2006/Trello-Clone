@@ -1,24 +1,20 @@
 import { useState } from "react";
+import api from "../../services/api";
 import "./Summarize.css";
 
 export default function Summarize({ cardId }) {
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [summary, setSummary] = useState("");
+  const [message, setMessage] = useState("");
 
   const handleSummarize = async () => {
     setStatus("loading");
     try {
-      const token = localStorage.getItem("token"); // match how your app stores it
-      const res = await fetch(`http://localhost:5000/cards/${cardId}/summarize`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-      const data = await res.json();
+      const { data } = await api.post("/cards/" + cardId + "/summarize");
       setSummary(data.summary);
       setStatus("success");
     } catch (err) {
-      console.error(err);
+      setMessage(err.response?.data?.message || "Couldn't generate a summary.");
       setStatus("error");
     }
   };
@@ -26,7 +22,7 @@ export default function Summarize({ cardId }) {
   return (
     <div className="summarize-section">
       {status === "idle" && (
-        <button onClick={handleSummarize}>✨ Summarize comments</button>
+        <button onClick={handleSummarize} disabled={!cardId}>✨ Summarize comments</button>
       )}
 
       {status === "loading" && <p className="summary-loading">Summarizing...</p>}
@@ -41,7 +37,7 @@ export default function Summarize({ cardId }) {
 
       {status === "error" && (
         <div className="summary-error">
-          <p>Couldn't generate a summary.</p>
+          <p>{message}</p>
           <button onClick={handleSummarize}>Try again</button>
         </div>
       )}

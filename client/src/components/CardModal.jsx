@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useBoard } from "../context/BoardContext";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "./common/avatar";
@@ -423,7 +423,7 @@ export default function CardModal({ cardId, onClose }) {
             {/* Description */}
             <div className="modal-section">
               <div className="section-header">
-                <h3>☰ Description</h3>
+                <h3>Description</h3>
                 {!isEditingDesc && (
                   <button className="action-btn" onClick={() => setIsEditingDesc(true)}>Edit</button>
                 )}
@@ -454,7 +454,7 @@ export default function CardModal({ cardId, onClose }) {
           <div className="modal-side">
             <h3 className="side-title">Comments and activity</h3>
 
-            <Summarize card={card} />
+            <Summarize cardId={card.id} />
 
             <div className="comment-input">
               <textarea
