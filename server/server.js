@@ -9,7 +9,7 @@ const userRoutes = require('./routes/userRoutes');
 const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const listRoutes = require('./routes/listRoutes');
-const searchRoutes = require('./routes/seaarch');
+const searchRoutes = require('./routes/search');
 // const summarizeRoutes = require('./routes/summarize'); // enable once M5's Comment model is merged
 
 const app = express();

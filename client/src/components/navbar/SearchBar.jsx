@@ -2,35 +2,55 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SearchBar.css";
 import { useDebounce } from "../../hooks/useDebounce";
-import * as mockData from "../../mockData";
-import { useBoards } from "../../context/BoardsContext";
-//const boardsData = mockData.mockBoards || [];
-const cardsData = mockData.mockCards || [];
-const listsData = mockData.mockLists || [];
+import api from "../../services/api";
 
 export default function SearchBar() {
-  const { boards: boardsData } = useBoards();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [results, setResults] = useState({ boards: [], cards: [] });
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const navigate = useNavigate();
   const wrapperRef = useRef(null);
   const debounced = useDebounce(query, 300);
+  const q = debounced.trim();
 
-  const boardIdOfCard = (card) =>
-    card.boardId ?? listsData.find((l) => l.id === card.listId)?.boardId;
-
-  const goToBoard = (boardId, cardId) => {
-    if (boardId == null) {
-      console.warn("Search result has no board id");
+  // Ask the server whenever the debounced text changes
+  useEffect(() => {
+    if (!q) {
+      setResults({ boards: [], cards: [] });
+      setFailed(false);
       return;
     }
+    let cancelled = false; // ignore answers that arrive after a newer search started
+    setLoading(true);
+    setFailed(false);
+    api
+      .get("/search", { params: { q } })
+      .then((res) => {
+        if (!cancelled) setResults(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [q]);
+
+  // go to a board (optionally with a card id), then close and clear the search
+  const goToBoard = (boardId, cardId) => {
+    if (boardId == null) return;
     const path = "/boards/" + boardId + (cardId != null ? "?card=" + cardId : "");
-    navigate(path); 
+    navigate(path);
     setOpen(false);
     setQuery("");
   };
 
-
+  // close when clicking anywhere outside the search
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
@@ -41,12 +61,10 @@ export default function SearchBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const q = debounced.trim().toLowerCase();
-  const isSearching = query.trim().toLowerCase() !== q; // typing, debounce not done yet
-
-  const boards = q ? boardsData.filter((b) => b.title.toLowerCase().includes(q)) : [];
-  const cards = q ? cardsData.filter((c) => c.title.toLowerCase().includes(q)) : [];
-  const noResults = q && !isSearching && boards.length === 0 && cards.length === 0;
+  const typing = query.trim() !== q; // still inside the debounce delay
+  const busy = typing || loading;
+  const noResults =
+    q && !busy && !failed && results.boards.length === 0 && results.cards.length === 0;
 
   return (
     <div className="search-wrapper" ref={wrapperRef}>
@@ -65,18 +83,19 @@ export default function SearchBar() {
 
       {open && query.trim() && (
         <div className="search-dropdown">
-          {isSearching && <div className="result-empty">Searching...</div>}
+          {busy && <div className="result-empty">Searching...</div>}
+          {!busy && failed && <div className="result-empty">Search failed. Try again.</div>}
 
-          {!isSearching && boards.length > 0 && <h4>Boards</h4>}
-          {!isSearching && boards.map((b) => (
-            <div key={b.id} className="result-row" onClick={() => goToBoard(b.id)}>
+          {!busy && results.boards.length > 0 && <h4>Boards</h4>}
+          {!busy && results.boards.map((b) => (
+            <div key={b._id} className="result-row" onClick={() => goToBoard(b._id)}>
               {b.title}
             </div>
           ))}
 
-          {!isSearching && cards.length > 0 && <h4>Cards</h4>}
-          {!isSearching && cards.map((c) => (
-            <div key={c.id} className="result-row" onClick={() => goToBoard(boardIdOfCard(c), c.id)}>
+          {!busy && results.cards.length > 0 && <h4>Cards</h4>}
+          {!busy && results.cards.map((c) => (
+            <div key={c._id} className="result-row" onClick={() => goToBoard(c.board, c._id)}>
               {c.title}
             </div>
           ))}
