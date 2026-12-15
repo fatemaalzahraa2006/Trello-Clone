@@ -14,7 +14,6 @@ function BoardPage() {
   const navigate = useNavigate()
 
   const { boards, setBoards, loading } = useBoards()
-
   if (loading) {
     return <p>Loading board...</p>
   }

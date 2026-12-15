@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SearchBar.css";
 import { useDebounce } from "../../hooks/useDebounce";
+
 import api from "../../services/api";
 
 export default function SearchBar() {

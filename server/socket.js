@@ -28,11 +28,12 @@ function initSocket(httpServer, allowedOrigin) {
 
     io.on('connection', (socket) => {
         // May this user listen to this board?
-        socket.on('join-board', async (boardId, ack) => {
+                socket.on('join-board', async (boardId, ack) => {
             try {
                 const allowed = boardId != null && (await isBoardMember(socket.userId, boardId));
                 if (!allowed) return ack && ack({ ok: false });
                 socket.join(room(boardId));
+                console.log('user', socket.userId, 'joined', room(boardId));
                 if (ack) ack({ ok: true });
             } catch (err) {
                 if (ack) ack({ ok: false });

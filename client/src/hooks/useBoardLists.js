@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../services/api";
-
+import { onBoardEvent } from "./useBoardSocket";
+import { useAuth } from "../context/AuthContext";
 // The server uses MongoDB's "_id"; the list components read "id".
 const toList = (serverList) => ({
   id: serverList._id,
@@ -56,7 +57,31 @@ export default function useBoardLists(boardId) {
       cancelled = true;
     };
   }, [fetchLists, applyLists]);
+  // Refresh when another user changes the lists (M6)
+  const { currentUser } = useAuth();
+  const myId = currentUser?._id || currentUser?.id;
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const onChange = async (payload) => {
+      // My own action is already on my screen
+      if (payload && payload.actorId && String(payload.actorId) === String(myId)) return;
+      try {
+        const fresh = await fetchLists();
+        if (!cancelled) applyLists(fresh);
+      } catch (err) {
+        console.error("Could not refresh lists", err);
+      }
+    };
+
+    const events = ["list:created", "list:updated", "list:deleted"];
+    const stops = events.map((e) => onBoardEvent(e, onChange));
+    return () => {
+      cancelled = true;
+      stops.forEach((stop) => stop());
+    };
+  }, [fetchLists, applyLists, myId]);
   // When a request fails: show the message, then reload the real lists from the server.
   const resync = useCallback(
     async (err, fallback) => {

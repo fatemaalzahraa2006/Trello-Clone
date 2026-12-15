@@ -1,8 +1,26 @@
 const mongoose = require('mongoose');
 const Card = require('../models/Card');
+const List = require('../models/List');
+const { emitToBoard } = require('../socket');
 
-// POST /api/cards
-// Body: { title, list }
+//  (Heba).
+const announce = async (req, listId, event, payload) => {
+    try {
+        const list = await List.findById(listId).select('board');
+        const io = req.app.get('io');
+        if (list && io) {
+            emitToBoard(
+                io,
+                list.board,
+                event,
+                Object.assign({ actorId: String(req.user._id) }, payload)
+            );
+        }
+    } catch (err) {
+        console.error('announce failed:', err.message);
+    }
+};
+
 const createCard = async (req, res) => {
     try {
         const { title, list } = req.body;
@@ -25,7 +43,7 @@ const createCard = async (req, res) => {
             position,
             createdBy: req.user._id
         });
-
+       await announce(req, card.list, 'card:created', { cardId: String(card._id) });
         res.status(201).json(card);
     } catch (error) {
         console.error(error);
@@ -78,6 +96,7 @@ const updateCard = async (req, res) => {
             new: true,
             runValidators: true
         });
+         await announce(req, card.list, 'card:updated', { cardId: String(card._id) });
 
         if (!card) {
             return res.status(404).json({ message: 'Card not found' });
@@ -121,6 +140,7 @@ const deleteCard = async (req, res) => {
         res.json({ message: 'Card deleted' });
     } catch (error) {
         console.error(error);
+                await announce(req, card.list, 'card:deleted', { cardId: String(card._id) });
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -179,7 +199,13 @@ const moveCard = async (req, res) => {
         // One bulk write applies all the changes together
         await Card.bulkWrite(ops);
 
-        res.json(await Card.findById(id));
+      await announce(req, moved.list, 'card:moved', {
+            cardId: String(moved._id),
+            fromListId: String(fromList),
+            toListId: String(toList),
+            position: moved.position
+        });
+        res.json(moved);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });

@@ -8,7 +8,11 @@ const socket = io(import.meta.env.VITE_SOCKET_URL || "http://localhost:5000", {
   // Asked again on every (re)connect, so it always sends the current token
   auth: (cb) => cb({ token: getToken() }),
 });
-
+// Listen to an event without joining a room. Returns the unsubscribe function.
+export const onBoardEvent = (event, cb) => {
+  socket.on(event, cb);
+  return () => socket.off(event, cb);
+};
 export function useBoardSocket(boardId) {
   const [connected, setConnected] = useState(socket.connected);
 

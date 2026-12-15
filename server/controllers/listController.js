@@ -1,7 +1,25 @@
 const mongoose = require('mongoose');
 const List = require('../models/List');
 const Card = require('../models/Card');
+const { emitToBoard } = require('../socket');
 
+// (heba).
+// A socket problem must never break the request, so errors are only logged.
+const announce = (req, event, payload) => {
+    try {
+        const io = req.app.get('io');
+        if (io) {
+            emitToBoard(
+                io,
+                req.board._id,
+                event,
+                Object.assign({ actorId: req.user ? String(req.user._id) : null }, payload)
+            );
+        }
+    } catch (err) {
+        console.error('announce failed:', err.message);
+    }
+};
 // Returns an error message if the title is invalid, otherwise null
 const getTitleError = (title) => {
     if (typeof title !== 'string' || !title.trim()) {
@@ -81,7 +99,7 @@ const createList = async (req, res) => {
             board: req.board._id,
             position
         });
-
+                announce(req, 'list:created', { listId: String(list._id) });//heba
         res.status(201).json({
             message: 'List created successfully',
             list
@@ -132,7 +150,7 @@ const renameList = async (req, res) => {
         list.title = title.trim();
 
         await list.save();
-
+        announce(req, 'list:updated', { listId: String(list._id) });
         res.status(200).json({
             message: 'List renamed successfully',
             list
@@ -191,7 +209,7 @@ const reorderLists = async (req, res) => {
 
         const lists = await List.find({ board: req.board._id })
             .sort({ position: 1 });
-
+        announce(req, 'list:updated', {});
         res.status(200).json({
             message: 'Lists reordered successfully',
             lists
@@ -238,7 +256,7 @@ const deleteList = async (req, res) => {
 
         const lists = await List.find({ board: req.board._id })
             .sort({ position: 1 });
-
+        announce(req, 'list:deleted', { listId: String(list._id) });
         res.status(200).json({
             message: 'List deleted successfully',
             lists
