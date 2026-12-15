@@ -1,6 +1,7 @@
 import { useEffect, useState  } from "react";
 import { X } from "lucide-react";
 import { useBoard } from "../context/BoardContext";
+import { useAuth } from "../context/AuthContext";
 import "./CardModal.css";
 import Summarize from "./card-modal/Summarize";//m6
 //import { boardMembers } from "../mockData";
@@ -8,10 +9,8 @@ import { boardMembers, boardLabels } from "../mockData";
 export default function CardModal({ cardId, onClose }) {
  //const { cards } = useBoard();
   //const card = cards.find((c) => c.id === cardId);
-
-   //const { cards, updateCard } = useBoard();
-  //const { cards, updateCard, addComment, updateComment, deleteComment } = useBoard();
-  const { cards, updateCard, addComment, updateComment, deleteComment, labels, updateLabel } = useBoard();
+  const { cards, updateCard, addComment, updateComment, deleteComment, labels, updateLabel, loadComments } = useBoard();
+  const { currentUser } = useAuth();
   const card = cards.find((c) => c.id === cardId);
  // const [titleDraft, setTitleDraft] = useState(card.title);
   const [titleDraft, setTitleDraft] = useState(card?.title ?? "");
@@ -30,9 +29,17 @@ export default function CardModal({ cardId, onClose }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
    useEffect(() => {
   if (card?.title) setTitleDraft(card.title);
 }, [card?.title]);//3shan yeb2a updated if m4's editing was done
+
+ // Load this card's comments from the backend when the modal opens
+ useEffect(() => {
+    if (cardId) {
+      loadComments(cardId);
+    }
+  }, [cardId]);
 
   if (!card) return null;
  function getDueDateStatus() {
@@ -257,7 +264,7 @@ const dueDateStatus = getDueDateStatus();
         ) : (
           <div>
             <p>{comment.text}</p>
-            {comment.authorId === "u3" && (
+                      {currentUser && comment.authorId === currentUser.id && (
               <div>
                 <button onClick={() => {
                   setEditingCommentId(comment.id);

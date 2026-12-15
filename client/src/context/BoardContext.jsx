@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { mockCards, boardLabels } from "../mockData";
 import * as cardApi from "../services/cardService";
+import * as commentApi from "../services/commentService";
 import api from "../services/api";
 const BoardContext = createContext(null);
 
@@ -129,43 +130,91 @@ useEffect(() => {
     }
   }
 
-  //malak
-  function addComment(cardId, text) {
-    const newComment = {
-      id: "cm" + Date.now(),
-      authorId: "u3",
-      authorName: "Mal",
-      text,
-      createdAt: new Date().toISOString(),
-    };
-    setCards(cards.map((c) =>
-      c.id === cardId
-        ? { ...c, comments: [...(c.comments || []), newComment], commentCount: (c.commentCount || 0) + 1 }
-        : c
-    ));
+  //malak: comments now come from the backend
+
+  // Load the comments of one card and put them inside that card
+  async function loadComments(cardId) {
+    try {
+      const comments = await commentApi.fetchComments(cardId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          return { ...c, comments: comments, commentCount: comments.length };
+        })
+      );
+    } catch (error) {
+      console.error("Could not load comments", error);
+    }
   }
 
-  function updateComment(cardId, commentId, newText) {
-    setCards(cards.map((c) =>
-      c.id === cardId
-        ? { ...c, comments: c.comments.map((cm) => cm.id === commentId ? { ...cm, text: newText } : cm) }
-        : c
-    ));
+  async function addComment(cardId, text) {
+    try {
+      const newComment = await commentApi.createComment(cardId, text);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          // Newest first, so the new comment goes at the start
+          const updatedComments = [newComment, ...c.comments];
+          return { ...c, comments: updatedComments, commentCount: updatedComments.length };
+        })
+      );
+    } catch (error) {
+      console.error("Could not add comment", error);
+    }
   }
 
-  function deleteComment(cardId, commentId) {
-    setCards(cards.map((c) =>
-      c.id === cardId
-        ? { ...c, comments: c.comments.filter((cm) => cm.id !== commentId), commentCount: Math.max(0, (c.commentCount || 0) - 1) }
-        : c
-    ));
+  async function updateComment(cardId, commentId, newText) {
+    try {
+      const updatedComment = await commentApi.updateComment(commentId, newText);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const updatedComments = c.comments.map((cm) => {
+            if (cm.id === commentId) {
+              return updatedComment;
+            }
+            return cm;
+          });
+          return { ...c, comments: updatedComments };
+        })
+      );
+    } catch (error) {
+      console.error("Could not update comment", error);
+    }
+  }
+
+  async function deleteComment(cardId, commentId) {
+    try {
+      await commentApi.deleteComment(commentId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const updatedComments = c.comments.filter((cm) => cm.id !== commentId);
+          return { ...c, comments: updatedComments, commentCount: updatedComments.length };
+        })
+      );
+    } catch (error) {
+      console.error("Could not delete comment", error);
+    }
   }
 
   function updateLabel(id, changes) {
     setLabels(labels.map((l) => (l.id === id ? { ...l, ...changes } : l)));
   }
 
-  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment };
+  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment,loadComments };
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 }
 
