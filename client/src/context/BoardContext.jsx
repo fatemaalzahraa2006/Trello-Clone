@@ -3,6 +3,7 @@ import { mockCards, boardLabels } from "../mockData";
 import * as cardApi from "../services/cardService";
 import * as commentApi from "../services/commentService";
 import api from "../services/api";
+import * as labelApi from "../services/labelService";
 const BoardContext = createContext(null);
 
 
@@ -22,6 +23,15 @@ function reindex(cards) {
     return { ...c, position: counters[c.listId] };
   });
 }
+//malak: is this id inside this list of ids?
+function idsInclude(ids, id) {
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i] === id) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function BoardProvider({ children, boardId }) {
   const [cards, setCards] = useState(mockCards);
@@ -35,12 +45,23 @@ useEffect(() => {
 
   async function load() {
     try {
+    
+      const boardLabelsFromServer = await labelApi.fetchLabels(boardId);
       const { data } = await api.get(`/boards/${boardId}/lists`);
       const lists = await Promise.all(
         data.lists.map((list) => cardApi.fetchCards(list._id))
       );
+      const allCards = lists.flat();
 
-      if (!cancelled) setCards(lists.flat());
+      const cardsWithLabels = allCards.map((card) => {
+      const cardLabels = boardLabelsFromServer.filter((label) => idsInclude(card.labels, label.id));
+        return { ...card, labels: cardLabels };
+      });
+
+      if (!cancelled) {
+        setLabels(boardLabelsFromServer);
+        setCards(cardsWithLabels);
+      }
     } catch (error) {
       console.error("Could not load cards, using mock data", error);
     }
@@ -53,10 +74,20 @@ useEffect(() => {
   };
 }, [boardId]);
 
+  //malak: does this card have the label we are filtering by?
+  function cardHasLabel(card, labelId) {
+    for (let i = 0; i < card.labels.length; i++) {
+      if (card.labels[i].id === labelId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function getCardsByList(listId) {
     return cards
       .filter((c) => c.listId === listId)
-      .filter((c) => !filterLabelId || c.labels.some((l) => l.id === filterLabelId)) //malak
+      .filter((c) => !filterLabelId || cardHasLabel(c, filterLabelId)) //malak
       .sort((a, b) => a.position - b.position);
   }
 
@@ -159,7 +190,7 @@ useEffect(() => {
           if (c.id !== cardId) {
             return c;
           }
-          // Newest first, so the new comment goes at the start
+          
           const updatedComments = [newComment, ...c.comments];
           return { ...c, comments: updatedComments, commentCount: updatedComments.length };
         })
@@ -210,14 +241,107 @@ useEffect(() => {
     }
   }
 
-  function updateLabel(id, changes) {
-    setLabels(labels.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+ //malak: labels now come from the backend
+
+  async function createLabel(name, color) {
+    try {
+      const newLabel = await labelApi.createLabel(boardId, name, color);
+      setLabels((prev) => [...prev, newLabel]);
+    } catch (error) {
+      console.error("Could not create label", error);
+    }
   }
 
-  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment,loadComments };
+  async function updateLabel(id, changes) {
+    try {
+      const updatedLabel = await labelApi.updateLabel(id, changes);
+      setLabels((prev) =>
+        prev.map((l) => {
+          if (l.id === id) {
+            return updatedLabel;
+          }
+          return l;
+        })
+      );
+      setCards((prev) =>
+        prev.map((c) => {
+          const newCardLabels = c.labels.map((l) => {
+            if (l.id === id) {
+              return updatedLabel;
+            }
+            return l;
+          });
+          return { ...c, labels: newCardLabels };
+        })
+      );
+    } catch (error) {
+      console.error("Could not update label", error);
+    }
+  }
+
+  async function deleteLabel(id) {
+    try {
+      await labelApi.deleteLabel(id);
+      setLabels((prev) => prev.filter((l) => l.id !== id));
+      setCards((prev) =>
+        prev.map((c) => {
+          const newCardLabels = c.labels.filter((l) => l.id !== id);
+          return { ...c, labels: newCardLabels };
+        })
+      );
+
+      if (filterLabelId === id) {
+        setFilterLabelId(null);
+      }
+    } catch (error) {
+      console.error("Could not delete label", error);
+    }
+  }
+
+  async function addLabelToCard(cardId, label) {
+    try {
+      await labelApi.addLabelToCard(cardId, label.id);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const alreadyThere = cardHasLabel(c, label.id);
+          if (alreadyThere) {
+            return c;
+          }
+          return { ...c, labels: [...c.labels, label] };
+        })
+      );
+    } catch (error) {
+      console.error("Could not add label to card", error);
+    }
+  }
+
+  async function removeLabelFromCard(cardId, labelId) {
+    try {
+      await labelApi.removeLabelFromCard(cardId, labelId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const newCardLabels = c.labels.filter((l) => l.id !== labelId);
+          return { ...c, labels: newCardLabels };
+        })
+      );
+    } catch (error) {
+      console.error("Could not remove label from card", error);
+    }
+  }
+
+  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, createLabel, deleteLabel, addLabelToCard, removeLabelFromCard, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment,loadComments };
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 }
 
 export function useBoard() {
   return useContext(BoardContext);
+
 }

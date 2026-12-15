@@ -1,27 +1,38 @@
 import { useEffect, useState  } from "react";
-import { X } from "lucide-react";
 import { useBoard } from "../context/BoardContext";
 import { useAuth } from "../context/AuthContext";
 import "./CardModal.css";
 import Summarize from "./card-modal/Summarize";//m6
 //import { boardMembers } from "../mockData";
 import { boardMembers, boardLabels } from "../mockData";
+// Does this list contain an item with this id?
+function listHasId(list, id) {
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === id) {
+      return true;
+    }
+  }
+  return false;
+}
 export default function CardModal({ cardId, onClose }) {
  //const { cards } = useBoard();
   //const card = cards.find((c) => c.id === cardId);
+
   const { cards, updateCard, addComment, updateComment, deleteComment, labels, updateLabel, loadComments } = useBoard();
   const { currentUser } = useAuth();
   const card = cards.find((c) => c.id === cardId);
+  const cardTitle = card ? card.title : "";
  // const [titleDraft, setTitleDraft] = useState(card.title);
-  const [titleDraft, setTitleDraft] = useState(card?.title ?? "");
-  const [descDraft, setDescDraft] = useState(card?.description ?? "");
-  const [completed, setCompleted] = useState(card?.completed ?? false);
+  const [titleDraft, setTitleDraft] = useState(card ? card.title : "");
+  const [descDraft, setDescDraft] = useState(card ? card.description : "");
+  const [completed, setCompleted] = useState(card ? card.completed : false);
   const [newComment, setNewComment] = useState("");
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingCommentText, setEditingCommentText] = useState("");
   const [editingLabelId, setEditingLabelId] = useState(null);
   const [editingLabelName, setEditingLabelName] = useState("");
-  const [editingLabelColor, setEditingLabelColor] = useState("");
+  const [newLabelName, setNewLabelName] = useState("");
+  const [newLabelColor, setNewLabelColor] = useState("#61bd4f");
   useEffect(() => {
     function onKey(e) {
       if (e.key === "Escape") onClose();
@@ -30,9 +41,11 @@ export default function CardModal({ cardId, onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-   useEffect(() => {
-  if (card?.title) setTitleDraft(card.title);
-}, [card?.title]);//3shan yeb2a updated if m4's editing was done
+    useEffect(() => {
+    if (cardTitle) {
+      setTitleDraft(cardTitle);
+    }
+  }, [cardTitle]);//3shan yeb2a updated if m4's editing was done
 
  // Load this card's comments from the backend when the modal opens
  useEffect(() => {
@@ -59,7 +72,7 @@ const dueDateStatus = getDueDateStatus();
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
 
         <button className="modal-close" onClick={onClose}>
-          <X size={18} />
+          ×
         </button>
 
        <input
@@ -156,20 +169,16 @@ const dueDateStatus = getDueDateStatus();
         style={{ backgroundColor: label.color }}
       >
         <span>{label.name}</span>
-        <button onClick={() =>
-          updateCard(card.id, {
-            labels: card.labels.filter((l) => l.id !== label.id),
-          })
-        }>×</button>
+               <button onClick={() => removeLabelFromCard(card.id, label.id)}>×</button>
       </div>
     ))}
   </div>
 
-  {labels.filter((l) => !card.labels.some((cl) => cl.id === l.id)).length > 0 && (
+    {labels.filter((l) => !listHasId(card.labels, l.id)).length > 0 && ( 
     <div className="modal-label-list">
       <p>Add label:</p>
       {labels
-        .filter((l) => !card.labels.some((cl) => cl.id === l.id))
+               .filter((l) => !listHasId(card.labels, l.id))
         .map((label) => (
           <div key={label.id}>
             {editingLabelId === label.id ? (
@@ -188,17 +197,17 @@ const dueDateStatus = getDueDateStatus();
                   setEditingLabelId(null);
                 }}>Save</button>
                 <button onClick={() => setEditingLabelId(null)}>Cancel</button>
+                <button onClick={() => {
+                  deleteLabel(label.id);
+                  setEditingLabelId(null);
+                }}>Delete</button>
               </div>
             ) : (
               <div className="label-row">
                 <button
                   className="modal-add-btn"
                   style={{ backgroundColor: label.color }}
-                  onClick={() =>
-                    updateCard(card.id, {
-                      labels: [...card.labels, label],
-                    })
-                  }
+                  onClick={() => addLabelToCard(card.id, label)}
                 >
                   + {label.name}
                 </button>
@@ -218,6 +227,23 @@ const dueDateStatus = getDueDateStatus();
         ))}
     </div>
   )}
+    <div className="label-create-form">
+    <p>Create a new label:</p>
+    <input
+      value={newLabelName}
+      placeholder="Label name (optional)"
+      onChange={(e) => setNewLabelName(e.target.value)}
+    />
+    <input
+      type="color"
+      value={newLabelColor}
+      onChange={(e) => setNewLabelColor(e.target.value)}
+    />
+    <button onClick={() => {
+      createLabel(newLabelName, newLabelColor);
+      setNewLabelName("");
+    }}>Create</button>
+  </div>
 </div>
   </div>
      <div className="modal-section">

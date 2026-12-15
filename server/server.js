@@ -8,7 +8,7 @@ const userRoutes = require('./routes/userRoutes');
 const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const commentRoutes = require('./routes/commentRoutes');
-
+const labelRoutes = require('./routes/labelRoutes');
 const app = express();
 //list
 const listRoutes = require('./routes/listRoutes');
@@ -30,6 +30,7 @@ app.use('/api/lists', listRoutes);
 //list
 app.use('/api/boards', listRoutes);
 app.use('/api', commentRoutes);
+app.use('/api', labelRoutes);
 
 // Test route
 app.get('/', (req, res) => {
