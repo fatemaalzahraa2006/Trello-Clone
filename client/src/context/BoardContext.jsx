@@ -1,9 +1,13 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+﻿import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { mockCards, boardLabels } from "../mockData";
 import * as cardApi from "../services/cardService";
 import { useBoardSocket } from "../hooks/useBoardSocket";
 import { useAuth } from "./AuthContext";
+import * as commentApi from "../services/commentService";
 import api from "../services/api";
+import * as labelApi from "../services/labelService";
+import * as assigneeApi from "../services/assigneeService";
+import * as dueDateApi from "../services/dueDateService";
 const BoardContext = createContext(null);
 
 
@@ -22,6 +26,15 @@ function reindex(cards) {
     counters[c.listId] = (counters[c.listId] || 0) + 1;
     return { ...c, position: counters[c.listId] };
   });
+}
+//malak: is this id inside this list of ids?
+function idsInclude(ids, id) {
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i] === id) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function BoardProvider({ children, boardId }) {
@@ -51,6 +64,7 @@ export function BoardProvider({ children, boardId }) {
       console.error("Could not refresh cards", error);
     }
   }, [boardId]);
+  const [members, setMembers] = useState([]); //malak
 
   // Join this board's room and refresh when someone else changes a card (M6)
   const { currentUser } = useAuth();
@@ -74,12 +88,26 @@ useEffect(() => {
 
   async function load() {
     try {
+    
+      const boardLabelsFromServer = await labelApi.fetchLabels(boardId);
+      const boardMembersFromServer = await assigneeApi.fetchBoardMembers(boardId);
       const { data } = await api.get(`/boards/${boardId}/lists`);
       const lists = await Promise.all(
         data.lists.map((list) => cardApi.fetchCards(list._id))
       );
+      const allCards = lists.flat();
 
-      if (!cancelled) setCards(lists.flat());
+        const cardsWithLabels = allCards.map((card) => {
+        const cardLabels = boardLabelsFromServer.filter((label) => idsInclude(card.labels, label.id));
+        const cardAssignees = boardMembersFromServer.filter((member) => idsInclude(card.assignees, member.id));
+        return { ...card, labels: cardLabels, assignees: cardAssignees };
+      });
+
+      if (!cancelled) {
+        setLabels(boardLabelsFromServer);
+        setMembers(boardMembersFromServer);
+        setCards(cardsWithLabels);
+      }
     } catch (error) {
       console.error("Could not load cards, using mock data", error);
     }
@@ -92,10 +120,20 @@ useEffect(() => {
   };
 }, [boardId]);
 
+  //malak: does this card have the label we are filtering by?
+  function cardHasLabel(card, labelId) {
+    for (let i = 0; i < card.labels.length; i++) {
+      if (card.labels[i].id === labelId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function getCardsByList(listId) {
     return cards
       .filter((c) => c.listId === listId)
-      .filter((c) => !filterLabelId || c.labels.some((l) => l.id === filterLabelId)) //malak
+      .filter((c) => !filterLabelId || cardHasLabel(c, filterLabelId)) //malak
       .sort((a, b) => a.position - b.position);
   }
 
@@ -169,46 +207,259 @@ useEffect(() => {
     }
   }
 
-  //malak
-  function addComment(cardId, text) {
-    const newComment = {
-      id: "cm" + Date.now(),
-      authorId: "u3",
-      authorName: "Mal",
-      text,
-      createdAt: new Date().toISOString(),
-    };
-    setCards(cards.map((c) =>
-      c.id === cardId
-        ? { ...c, comments: [...(c.comments || []), newComment], commentCount: (c.commentCount || 0) + 1 }
-        : c
-    ));
+  //malak: comments now come from the backend
+
+  // Load the comments of one card and put them inside that card
+  async function loadComments(cardId) {
+    try {
+      const comments = await commentApi.fetchComments(cardId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          return { ...c, comments: comments, commentCount: comments.length };
+        })
+      );
+    } catch (error) {
+      console.error("Could not load comments", error);
+    }
   }
 
-  function updateComment(cardId, commentId, newText) {
-    setCards(cards.map((c) =>
-      c.id === cardId
-        ? { ...c, comments: c.comments.map((cm) => cm.id === commentId ? { ...cm, text: newText } : cm) }
-        : c
-    ));
+  async function addComment(cardId, text) {
+    try {
+      const newComment = await commentApi.createComment(cardId, text);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          
+          const updatedComments = [newComment, ...c.comments];
+          return { ...c, comments: updatedComments, commentCount: updatedComments.length };
+        })
+      );
+    } catch (error) {
+      console.error("Could not add comment", error);
+    }
   }
 
-  function deleteComment(cardId, commentId) {
-    setCards(cards.map((c) =>
-      c.id === cardId
-        ? { ...c, comments: c.comments.filter((cm) => cm.id !== commentId), commentCount: Math.max(0, (c.commentCount || 0) - 1) }
-        : c
-    ));
+  async function updateComment(cardId, commentId, newText) {
+    try {
+      const updatedComment = await commentApi.updateComment(commentId, newText);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const updatedComments = c.comments.map((cm) => {
+            if (cm.id === commentId) {
+              return updatedComment;
+            }
+            return cm;
+          });
+          return { ...c, comments: updatedComments };
+        })
+      );
+    } catch (error) {
+      console.error("Could not update comment", error);
+    }
   }
 
-  function updateLabel(id, changes) {
-    setLabels(labels.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+  async function deleteComment(cardId, commentId) {
+    try {
+      await commentApi.deleteComment(commentId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const updatedComments = c.comments.filter((cm) => cm.id !== commentId);
+          return { ...c, comments: updatedComments, commentCount: updatedComments.length };
+        })
+      );
+    } catch (error) {
+      console.error("Could not delete comment", error);
+    }
   }
 
-  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment };
+ //malak: labels now come from the backend
+
+  async function createLabel(name, color) {
+    try {
+      const newLabel = await labelApi.createLabel(boardId, name, color);
+      setLabels((prev) => [...prev, newLabel]);
+    } catch (error) {
+      console.error("Could not create label", error);
+    }
+  }
+
+  async function updateLabel(id, changes) {
+    try {
+      const updatedLabel = await labelApi.updateLabel(id, changes);
+      setLabels((prev) =>
+        prev.map((l) => {
+          if (l.id === id) {
+            return updatedLabel;
+          }
+          return l;
+        })
+      );
+      setCards((prev) =>
+        prev.map((c) => {
+          const newCardLabels = c.labels.map((l) => {
+            if (l.id === id) {
+              return updatedLabel;
+            }
+            return l;
+          });
+          return { ...c, labels: newCardLabels };
+        })
+      );
+    } catch (error) {
+      console.error("Could not update label", error);
+    }
+  }
+
+  async function deleteLabel(id) {
+    try {
+      await labelApi.deleteLabel(id);
+      setLabels((prev) => prev.filter((l) => l.id !== id));
+      setCards((prev) =>
+        prev.map((c) => {
+          const newCardLabels = c.labels.filter((l) => l.id !== id);
+          return { ...c, labels: newCardLabels };
+        })
+      );
+
+      if (filterLabelId === id) {
+        setFilterLabelId(null);
+      }
+    } catch (error) {
+      console.error("Could not delete label", error);
+    }
+  }
+
+  async function addLabelToCard(cardId, label) {
+    try {
+      await labelApi.addLabelToCard(cardId, label.id);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const alreadyThere = cardHasLabel(c, label.id);
+          if (alreadyThere) {
+            return c;
+          }
+          return { ...c, labels: [...c.labels, label] };
+        })
+      );
+    } catch (error) {
+      console.error("Could not add label to card", error);
+    }
+  }
+
+  async function removeLabelFromCard(cardId, labelId) {
+    try {
+      await labelApi.removeLabelFromCard(cardId, labelId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const newCardLabels = c.labels.filter((l) => l.id !== labelId);
+          return { ...c, labels: newCardLabels };
+        })
+      );
+    } catch (error) {
+      console.error("Could not remove label from card", error);
+    }
+  }
+    //malak backend assignees
+
+  // Is this person already assigned to this card?
+  function cardHasAssignee(card, memberId) {
+    for (let i = 0; i < card.assignees.length; i++) {
+      if (card.assignees[i].id === memberId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function addAssignee(cardId, member) {
+    try {
+      await assigneeApi.addAssignee(cardId, member.id);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          if (cardHasAssignee(c, member.id)) {
+            return c;
+          }
+          return { ...c, assignees: [...c.assignees, member] };
+        })
+      );
+    } catch (error) {
+      console.error("Could not assign member", error);
+    }
+  }
+
+  async function removeAssignee(cardId, memberId) {
+    try {
+      await assigneeApi.removeAssignee(cardId, memberId);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const newAssignees = c.assignees.filter((a) => a.id !== memberId);
+          return { ...c, assignees: newAssignees };
+        })
+      );
+    } catch (error) {
+      console.error("Could not unassign member", error);
+    }
+  }
+    //malak: due dates go through their own endpoint
+  async function setDueDate(cardId, changes) {
+    try {
+      await dueDateApi.updateDueDate(cardId, changes);
+
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) {
+            return c;
+          }
+          const updatedCard = { ...c, ...changes };
+
+          // Same rule as the backend: no date means not completed
+          if (changes.dueDate === null) {
+            updatedCard.completed = false;
+          }
+          return updatedCard;
+        })
+      );
+    } catch (error) {
+      console.error("Could not update due date", error);
+    }
+  }
+
+  const value = { cards, getCardsByList, addCard, updateCard, deleteCard, moveCard, labels, updateLabel, createLabel, deleteLabel, addLabelToCard, removeLabelFromCard, filterLabelId, setFilterLabelId, addComment, updateComment, deleteComment,loadComments ,members, addAssignee, removeAssignee,setDueDate};
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 }
 
 export function useBoard() {
   return useContext(BoardContext);
+
 }

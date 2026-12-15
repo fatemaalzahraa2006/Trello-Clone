@@ -13,8 +13,10 @@ function toCard(c) {
     dueDate: c.dueDate ? c.dueDate.slice(0, 10) : null,
     completed: c.completed,
     // Labels, assignees and comments come from M5's backend later
-    labels: [],
-    assignees: [],
+    //labels: [],
+    labels: c.labels, // label ids
+    //assignees: [],
+    assignees: c.assignees, 
     comments: [],
     commentCount: 0,
   }

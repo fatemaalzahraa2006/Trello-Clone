@@ -1,0 +1,127 @@
+const Comment = require('../models/Comment');
+
+
+// returns all the comments of one card wa newest first
+const getComments = async (req, res) => {
+    try {
+        const cardId = req.params.cardId;
+        const comments = await Comment.find({ card: cardId });
+
+        comments.sort((a, b) => b.createdAt - a.createdAt);
+
+        res.json(comments);
+    } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json({ message: 'Invalid id' });
+        }
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+const createComment = async (req, res) => {
+    try {
+        const cardId = req.params.cardId;
+
+        let text;
+        if (req.body) {
+            text = req.body.text;
+        }
+
+        if (typeof text !== 'string' || text.trim() === '') {
+            return res.status(400).json({ message: 'Comment cannot be empty' });
+        }
+
+        const comment = await Comment.create({
+            card: cardId,
+            author: req.user._id,
+            authorName: req.user.name,
+            text: text
+        });
+
+        res.status(201).json(comment);
+    } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json({ message: 'Invalid id' });
+        }
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+const updateComment = async (req, res) => {
+    try {
+        const commentId = req.params.commentId;
+
+        let text;
+        if (req.body) {
+            text = req.body.text;
+        }
+
+        if (typeof text !== 'string' || text.trim() === '') {
+            return res.status(400).json({ message: 'Comment cannot be empty' });
+        }
+
+        const results = await Comment.find({ _id: commentId });
+        const comment = results[0];
+
+        if (!comment) {
+            return res.status(404).json({ message: 'Comment not found' });
+        }
+        const authorId = String(comment.author);
+        const userId = String(req.user._id);
+
+        if (authorId !== userId) {
+            return res.status(403).json({ message: 'You can only edit your own comments' });
+        }
+
+        comment.text = text;
+        await comment.save();
+
+        res.json(comment);
+    } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json({ message: 'Invalid id' });
+        }
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+const deleteComment = async (req, res) => {
+    try {
+        const commentId = req.params.commentId;
+
+      
+        const results = await Comment.find({ _id: commentId });
+        const comment = results[0];
+
+        if (!comment) {
+            return res.status(404).json({ message: 'Comment not found' });
+        }
+
+      
+        const authorId = String(comment.author);
+        const userId = String(req.user._id);
+
+        if (authorId !== userId) {
+            return res.status(403).json({ message: 'You can only delete your own comments' });
+        }
+
+       
+        await Comment.deleteOne({ _id: commentId });
+
+        res.json({ message: 'Comment deleted' });
+    } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json({ message: 'Invalid id' });
+        }
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+module.exports = { getComments, createComment, updateComment, deleteComment };

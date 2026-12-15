@@ -10,7 +10,11 @@ const cardRoutes = require('./routes/cardRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const listRoutes = require('./routes/listRoutes');
 const searchRoutes = require('./routes/search');
-// const summarizeRoutes = require('./routes/summarize'); // enable once M5's Comment model is merged
+// const summarizeRoutes = require('./routes/summarize'); // enable after checking M5's Comment model
+const commentRoutes = require('./routes/commentRoutes');
+const labelRoutes = require('./routes/labelRoutes');
+const assigneeRoutes = require('./routes/assigneeRoutes');
+const dueDateRoutes = require('./routes/dueDateRoutes');
 
 const app = express();
 
@@ -33,6 +37,10 @@ app.use('/api/boards', listRoutes);
 // search (M6)
 app.use('/api', searchRoutes);
 // app.use('/api', summarizeRoutes);
+app.use('/api', commentRoutes);
+app.use('/api', labelRoutes);
+app.use('/api', assigneeRoutes);
+app.use('/api', dueDateRoutes);
 
 // Test route
 app.get('/', (req, res) => {
