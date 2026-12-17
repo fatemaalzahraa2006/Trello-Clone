@@ -3,6 +3,9 @@ import "./board.css";
 
 export default function FilterBar() {
   const { labels, filterLabelId, setFilterLabelId } = useBoard();
+  if (labels.length === 0) {
+    return null;
+  }
 
   return (
     <div className="filter-bar">

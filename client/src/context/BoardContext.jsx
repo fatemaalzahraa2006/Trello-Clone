@@ -39,8 +39,9 @@ function idsInclude(ids, id) {
 
 export function BoardProvider({ children, boardId }) {
   const [cards, setCards] = useState(mockCards);
+ 
   const [filterLabelId, setFilterLabelId] = useState(null); //malak
-  const [labels, setLabels] = useState(boardLabels); //malak
+  const [labels, setLabels] = useState([]); //malak
     // Reload the cards from the server, keeping local-only fields (M6)
   const reloadCards = useCallback(async () => {
     try {
