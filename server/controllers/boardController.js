@@ -33,6 +33,15 @@ const createBoard = async (req, res) => {
     members: [req.user._id]
 });
 
+//m3 - default lists for the new board
+        
+await List.insertMany([
+            { title: 'To Do', board: board._id, position: 1 },
+            { title: 'Doing', board: board._id, position: 2 },
+            { title: 'Done', board: board._id, position: 3 }
+        ]);      
+//m3 end
+        
 await board.populate('owner', 'name email avatar');
 await board.populate('members', 'name email avatar');
 

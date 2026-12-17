@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../services/api";
 import { onBoardEvent } from "./useBoardSocket";
 import { useAuth } from "../context/AuthContext";
+
 // The server uses MongoDB's "_id"; the list components read "id".
 const toList = (serverList) => ({
   id: serverList._id,
   boardId: serverList.board,
   title: serverList.title,
   position: serverList.position,
+  color: serverList.color || "",
 });
 
 const getErrorMessage = (error, fallback) =>
@@ -57,6 +59,7 @@ export default function useBoardLists(boardId) {
       cancelled = true;
     };
   }, [fetchLists, applyLists]);
+
   // Refresh when another user changes the lists (M6)
   const { currentUser } = useAuth();
   const myId = currentUser?._id || currentUser?.id;
@@ -82,6 +85,7 @@ export default function useBoardLists(boardId) {
       stops.forEach((stop) => stop());
     };
   }, [fetchLists, applyLists, myId]);
+
   // When a request fails: show the message, then reload the real lists from the server.
   const resync = useCallback(
     async (err, fallback) => {
@@ -156,6 +160,33 @@ export default function useBoardLists(boardId) {
       .catch((err) => resync(err, "Failed to reorder lists."));
   };
 
+  // Pass "" to remove the color.
+  const setListColor = (id, color) => {
+    applyLists(
+      listsRef.current.map((l) => (l.id === id ? { ...l, color } : l))
+    );
+    api
+      .put(`/boards/${boardId}/lists/${id}`, { color })
+      .catch((err) => resync(err, "Failed to change list color."));
+  };
+
+  // Copy a list. The server puts the copy right after the original.
+  const copyList = (id, title) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return false;
+
+    setError(null);
+    api
+      .post(`/boards/${boardId}/lists/${id}/copy`, { title: cleanTitle })
+      .then((response) => applyLists(response.data.lists.map(toList)))
+      .catch((err) => {
+        console.error("Failed to copy list:", err);
+        setError(getErrorMessage(err, "Failed to copy list."));
+      });
+
+    return true;
+  };
+
   const clearError = () => setError(null);
 
   const sortedLists = [...lists].sort((a, b) => a.position - b.position);
@@ -169,6 +200,8 @@ export default function useBoardLists(boardId) {
     renameList,
     deleteList,
     reorderLists,
+    setListColor,
+    copyList,
   };
 }
 

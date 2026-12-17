@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const LIST_COLORS = require('../config/listColors');
 
 const listSchema = new mongoose.Schema(
     {
@@ -19,7 +20,15 @@ const listSchema = new mongoose.Schema(
         position: {
             type: Number,
             required: true
+        },
+
+                // Optional list color ('' means the default grey)
+        color: {
+            type: String,
+            default: '',
+            enum: ['', ...LIST_COLORS]
         }
+        
     },
     {
         timestamps: true

@@ -30,10 +30,32 @@ import "./board.css";
 import ListSkeleton from "./ListSkeleton";
 import EmptyBoard from "./EmptyBoard";
 
+import useCollapsedLists from "../../hooks/useCollapsedLists";
+import CopyListModal from "./CopyListModal";
+import usePinnedList from "../../hooks/usePinnedList";
+
 export default function BoardCanvas({ boardId, onSelectCard }) {
   /* m3*/
-    const { lists, isLoading, error, clearError, addList, renameList, deleteList, reorderLists } =
-    useBoardLists(boardId);
+    /*const { lists, isLoading, error, clearError, addList, renameList, deleteList, reorderLists,setListColor,copyList } =
+    useBoardLists(boardId);*/
+    const boardListsApi = useBoardLists(boardId);
+    console.log("boardListsApi keys:", Object.keys(boardListsApi));
+    const {
+    lists,
+    isLoading,
+    error,
+    clearError,
+    addList,
+    renameList,
+    deleteList,
+    reorderLists,
+    setListColor,
+    copyList,
+    } = boardListsApi;
+   
+    const { isCollapsed, toggleCollapsed } = useCollapsedLists(boardId);
+    const { pinnedId, togglePinned } = usePinnedList(boardId);
+    const [listToCopy, setListToCopy] = useState(null);
     
   const { getCardsByList, addCard, updateCard, deleteCard, moveCard } = useBoard();
 
@@ -101,7 +123,7 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
       }
 
       moveCard(cardId, toListId, newIndex);
-    }
+    } 
   };
 
   const actionsFor = (list, index) => ({
@@ -111,6 +133,10 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     onMoveRight: () => reorderLists(list.id, lists[index + 1].id),
     canMoveLeft: index > 0,
     canMoveRight: index < lists.length - 1,
+    onChangeColor: (color) => setListColor(list.id, color),
+    onCopyRequest: () => setListToCopy(list),
+    onTogglePin: () => togglePinned(list.id),
+    isPinned: pinnedId === list.id,
   });
 
   if (isLoading) {
@@ -158,6 +184,9 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
                 list={list}
                 cardCount={listCards.length}
                 actions={actionsFor(list, index)}
+                collapsed={isCollapsed(list.id)}
+                onToggleCollapse={() => toggleCollapsed(list.id)}
+                pinned={pinnedId === list.id}
                 footer={
                   <AddCard
                     isOpen={openComposerListId === list.id}
@@ -188,8 +217,14 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
 
         <DragOverlay>
           {activeList ? (
-            <div className="list-overlay">
-              <List list={activeList} cardCount={getCardsByList(activeList.id).length}>
+
+            <div className={`list-overlay${isCollapsed(activeList.id) ? " is-collapsed" : ""}`}>
+              <List 
+              list={activeList} 
+              cardCount={getCardsByList(activeList.id).length}
+              collapsed={isCollapsed(activeList.id)}
+              >
+
                 {getCardsByList(activeList.id).map((card) => (
                   <Card key={card.id} card={card} />
                 ))}
@@ -213,6 +248,17 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
         isOpen={listToDelete !== null}
         onCancel={() => setListToDelete(null)}
         onConfirm={confirmDelete}
+      />
+      <CopyListModal
+        list={listToCopy}
+        isOpen={listToCopy !== null}
+        onCancel={() => setListToCopy(null)}
+        onConfirm={(title) => {
+          copyList(listToCopy.id, title);
+          setListToCopy(null);
+        }}
+
+      
       />
     </div>
   );

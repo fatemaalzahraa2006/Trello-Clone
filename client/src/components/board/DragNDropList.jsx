@@ -15,6 +15,7 @@ export default function DragNDropList({ list, children, ...listProps }) {
   } = useSortable({
     id: `list-${list.id}`,
     data: { type: "list", listId: list.id },
+    disabled: listProps.pinned,
   });
 
   const style = {
@@ -26,7 +27,7 @@ export default function DragNDropList({ list, children, ...listProps }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`sortable-list${isDragging ? " is-dragging" : ""}`}
+                  className={`sortable-list${isDragging ? " is-dragging" : ""}${listProps.collapsed ? " is-collapsed" : ""}${listProps.pinned ? " is-pinned" : ""}`}
     >
       <List
         list={list}

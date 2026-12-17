@@ -1,16 +1,26 @@
 import { useRef, useState } from "react";
 import ListActionsMenu from "./ListActionsMenu";
+//
+import { CollapseIcon, PinIcon } from "./ListIcons";
+//
 
 export default function ListHeader({
   list,
   cardCount,
   dragHandle,
+  isPinned,
+  onToggleCollapse,
   onRename,
   onDeleteRequest,
+  onChangeColor,
   onMoveLeft,
   onMoveRight,
   canMoveLeft,
   canMoveRight,
+  onCopyRequest,
+  onTogglePin,
+
+
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(list.title);
@@ -58,14 +68,35 @@ export default function ListHeader({
           {list.title}
         </h2>
       )}
+
+      {isPinned && (
+        <span className="list-pin-badge" title="Pinned">
+          <PinIcon />
+        </span>
+      )}
       <span className="list-count">{cardCount}</span>
+      <button
+        className="list-collapse-btn"
+        onClick={onToggleCollapse}
+        aria-label="Collapse list"
+        title="Collapse list"
+      >
+        <CollapseIcon />
+      </button>
+      
+      
       <ListActionsMenu
         onRename={startEditing}
+        onCopy={onCopyRequest}
+        onTogglePin={onTogglePin}
+        isPinned={isPinned}
         onMoveLeft={onMoveLeft}
         onMoveRight={onMoveRight}
         onDelete={onDeleteRequest}
         canMoveLeft={canMoveLeft}
         canMoveRight={canMoveRight}
+        color={list.color}
+        onChangeColor={onChangeColor}
       />
     </div>
   );

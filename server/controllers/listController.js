@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const List = require('../models/List');
 const Card = require('../models/Card');
+const LIST_COLORS = require('../config/listColors');
 const { emitToBoard } = require('../socket');
 
 // (heba).
@@ -115,11 +116,11 @@ const createList = async (req, res) => {
 };
 
 
-// RENAME A LIST
-const renameList = async (req, res) => {
+// UPDATE A LIST (title and/or color)
+const updateList = async (req, res) => {
     try {
         const { listId } = req.params;
-        const { title } = req.body || {};
+        const { title, color } = req.body || {};
 
         if (!mongoose.Types.ObjectId.isValid(listId)) {
             return res.status(400).json({
@@ -127,11 +128,26 @@ const renameList = async (req, res) => {
             });
         }
 
-        const titleError = getTitleError(title);
-
-        if (titleError) {
+        if (title === undefined && color === undefined) {
             return res.status(400).json({
-                message: titleError
+                message: 'Nothing to update'
+            });
+        }
+
+        if (title !== undefined) {
+            const titleError = getTitleError(title);
+
+            if (titleError) {
+                return res.status(400).json({
+                    message: titleError
+                });
+            }
+        }
+
+        // An empty string removes the color
+        if (color !== undefined && color !== '' && !LIST_COLORS.includes(color)) {
+            return res.status(400).json({
+                message: 'Invalid list color'
             });
         }
 
@@ -147,24 +163,24 @@ const renameList = async (req, res) => {
             });
         }
 
-        list.title = title.trim();
+        if (title !== undefined) list.title = title.trim();
+        if (color !== undefined) list.color = color;
 
         await list.save();
-        announce(req, 'list:updated', { listId: String(list._id) });
+
         res.status(200).json({
-            message: 'List renamed successfully',
+            message: 'List updated successfully',
             list
         });
 
     } catch (error) {
-        console.error('Rename list error:', error);
+        console.error('Update list error:', error);
 
         res.status(500).json({
-            message: 'Server error while renaming list'
+            message: 'Server error while updating list'
         });
     }
 };
-
 
 // REORDER LISTS
 // Body: { "order": ["<listId>", "<listId>", ...] } = every list of the board, in the new order
@@ -271,11 +287,99 @@ const deleteList = async (req, res) => {
     }
 };
 
+// COPY A LIST (the copy is placed right after the original)
+const copyList = async (req, res) => {
+    try {
+        const { listId } = req.params;
+        const { title } = req.body || {};
+
+        if (!mongoose.Types.ObjectId.isValid(listId)) {
+            return res.status(400).json({
+                message: 'Invalid list ID'
+            });
+        }
+
+        const original = await List.findOne({
+            _id: listId,
+            board: req.board._id
+        });
+
+        if (!original) {
+            return res.status(404).json({
+                message: 'List not found'
+            });
+        }
+
+        // No title given: use the original's title
+        const newTitle = title === undefined ? original.title : title;
+
+        const titleError = getTitleError(newTitle);
+
+        if (titleError) {
+            return res.status(400).json({
+                message: titleError
+            });
+        }
+
+        // Make room right after the original
+        await List.updateMany(
+            { board: req.board._id, position: { $gt: original.position } },
+            { $inc: { position: 1 } }
+        );
+
+        const copy = await List.create({
+            title: newTitle.trim(),
+            board: req.board._id,
+            position: original.position + 1,
+            color: original.color
+        });
+
+        // TODO (M4): copy the cards too, once the Card model exists.
+        // Find the original's cards, then insert copies that point at copy._id.
+
+        // Copy the original's cards into the new list, in the same order.
+        // The copies belong to the user who made the copy.
+        const cards = await Card.find({ list: original._id })
+            .sort({ position: 1 })
+            .lean();
+
+        if (cards.length > 0) {
+            await Card.insertMany(
+                cards.map(({ _id, createdAt, updatedAt, __v, ...cardData }) => ({
+                    ...cardData,
+                    list: copy._id,
+                    createdBy: req.user._id
+                }))
+            );
+        }
+
+        // Keep positions as 1, 2, 3... with no gaps
+        await renumberLists(req.board._id);
+
+        const lists = await List.find({ board: req.board._id })
+            .sort({ position: 1 });
+
+        res.status(201).json({
+            message: 'List copied successfully',
+            list: copy,
+            lists
+        });
+
+    } catch (error) {
+        console.error('Copy list error:', error);
+
+        res.status(500).json({
+            message: 'Server error while copying list'
+        });
+    }
+};
+
 
 module.exports = {
     getLists,
     createList,
-    renameList,
+    updateList,
     reorderLists,
-    deleteList
+    deleteList,
+    copyList
 };
