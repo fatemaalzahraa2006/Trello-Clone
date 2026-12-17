@@ -1,6 +1,7 @@
 
 import { useAuth } from '../../context/AuthContext'
 import { useState, useEffect } from 'react'
+import './BoardHeader.css'
 
 function BoardHeader({
   board,
@@ -101,7 +102,7 @@ function BoardHeader({
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: 'space-between'
         }}
       >
         {isEditing ? (
@@ -140,44 +141,78 @@ function BoardHeader({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 'bold',
+                fontWeight: 'bold'
               }}
             >
               {member.name?.[0]?.toUpperCase() || '?'}
             </div>
           ))}
 
-          <button onClick={() => setIsShareOpen(true)}>
-            Share
-          </button>
+          
+<button
+  className="board-action-button share-button"
+  onClick={() => setIsShareOpen(true)}
+>
+  <span>＋</span> Share
+</button>
 
-          {isOwner && (
-            <button onClick={() => setIsSettingsOpen(!isSettingsOpen)}>
-              Settings
-            </button>
-          )}
+{isOwner && (
+  <button
+    className="board-action-button"
+    onClick={() => setIsSettingsOpen(true)}
+  >
+    <span>⚙</span> Settings
+  </button>
+)}
+
         </div>
       </header>
 
-      {isSettingsOpen && isOwner && (
-        <div>
-          <h3>Board settings</h3>
+      
+{isSettingsOpen && isOwner && (
+  <div
+    className="settings-overlay"
+    onClick={() => setIsSettingsOpen(false)}
+  >
+    <div
+      className="settings-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="settings-header">
+        <h2>Board settings</h2>
+        <button
+          className="settings-close"
+          onClick={() => setIsSettingsOpen(false)}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="settings-content">
+        <h3>Board management</h3>
+        <p>Manage your board and its settings.</p>
+
+        <div className="settings-delete-row">
+          <div>
+            <strong>Delete board</strong>
+            <p>This will permanently delete this board.</p>
+          </div>
 
           <button
-            onClick={() => setShowDeleteConfirm(true)}
-            style={{
-              backgroundColor: '#d32f2f',
-              color: 'white',
-              border: 'none',
-              padding: '8px 12px',
-              borderRadius: '4px',
-              cursor: 'pointer',
+            className="settings-delete-button"
+            onClick={() => {
+              setIsSettingsOpen(false)
+              setShowDeleteConfirm(true)
             }}
           >
-            Delete board
+            Delete
           </button>
         </div>
-      )}
+      </div>
+    </div>
+  </div>
+)}
+
 
       {showDeleteConfirm && isOwner && (
         <div
@@ -191,7 +226,7 @@ function BoardHeader({
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
-            zIndex: 1000,
+            zIndex: 1000
           }}
         >
           <div
@@ -201,7 +236,7 @@ function BoardHeader({
               padding: '24px',
               borderRadius: '10px',
               width: '350px',
-              maxWidth: '90%',
+              maxWidth: '90%'
             }}
           >
             <h2>Delete this board?</h2>
@@ -216,7 +251,7 @@ function BoardHeader({
                 display: 'flex',
                 justifyContent: 'flex-end',
                 gap: '10px',
-                marginTop: '24px',
+                marginTop: '24px'
               }}
             >
               <button onClick={() => setShowDeleteConfirm(false)}>
@@ -231,7 +266,7 @@ function BoardHeader({
                   border: 'none',
                   padding: '8px 12px',
                   borderRadius: '4px',
-                  cursor: 'pointer',
+                  cursor: 'pointer'
                 }}
               >
                 Delete
@@ -242,75 +277,92 @@ function BoardHeader({
       )}
 
       {isShareOpen && (
-        <div>
-          <h2>Share board</h2>
-          <p>Invite people to collaborate on this board.</p>
+        <div
+          className="share-overlay"
+          onClick={() => setIsShareOpen(false)}
+        >
+          <div
+            className="share-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="share-header">
+              <h2>Share board</h2>
 
-          <h3>Board members ({members.length})</h3>
-
-          <div>
-            {members.map((member) => {
-              const memberId = getId(member)
-              const isMemberOwner = memberId === ownerId
-
-              return (
-                <div
-                  key={memberId}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '8px',
-                  }}
-                >
-                  <span>
-                    {member.name} ({member.email})
-                    {isMemberOwner && ' (Owner)'}
-                  </span>
-
-                  {isOwner && !isMemberOwner && (
-                    <button
-                      onClick={() => {
-                        const confirmed = window.confirm(
-                          `Are you sure you want to remove ${member.name}?`
-                        )
-
-                        if (confirmed) {
-                          onRemoveMember(memberId)
-                        }
-                      }}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {isOwner && (
-            <>
-              <input
-                type="email"
-                placeholder="Enter email address"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleInvite()
-                  }
-                }}
-              />
-
-              <button onClick={handleInvite}>
-                Invite
+              <button
+                className="share-close"
+                onClick={() => setIsShareOpen(false)}
+                aria-label="Close share window"
+              >
+                ×
               </button>
-            </>
-          )}
+            </div>
 
-          <button onClick={() => setIsShareOpen(false)}>
-            Close
-          </button>
+            {isOwner && (
+              <div className="share-invite">
+                <input
+                  type="email"
+                  placeholder="Email address"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleInvite()
+                    }
+                  }}
+                />
+
+                <button onClick={handleInvite}>
+                  Share
+                </button>
+              </div>
+            )}
+
+            <div className="share-members-title">
+              <h3>Board members</h3>
+              <span>{members.length}</span>
+            </div>
+
+            <div className="share-members-list">
+              {members.map((member) => {
+                const memberId = getId(member)
+                const isMemberOwner = memberId === ownerId
+
+                return (
+                  <div className="share-member" key={memberId}>
+                    <div className="share-avatar">
+                      {member.name?.[0]?.toUpperCase() || '?'}
+                    </div>
+
+                    <div className="share-member-info">
+                      <strong>{member.name}</strong>
+                      <span>{member.email}</span>
+                    </div>
+
+                    {isMemberOwner ? (
+                      <span className="share-role">Owner</span>
+                    ) : (
+                      isOwner && (
+                        <button
+                          className="share-remove"
+                          onClick={() => {
+                            const confirmed = window.confirm(
+                              `Are you sure you want to remove ${member.name}?`
+                            )
+
+                            if (confirmed) {
+                              onRemoveMember(memberId)
+                            }
+                          }}
+                        >
+                          Remove
+                        </button>
+                      )
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </div>
       )}
     </>

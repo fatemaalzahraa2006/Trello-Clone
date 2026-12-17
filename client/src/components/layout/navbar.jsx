@@ -11,7 +11,7 @@ import './navbar.css'
 import SearchBar from '../navbar/SearchBar'//m6
 import ConnectionStatus from '../common/ConnectionStatus'//m6
 
-function Navbar() {
+function Navbar({ onCreateClick }) {
 //   const [isProfileOpen, setIsProfileOpen] = useState(false)
 
 //   // Temporary user data until authentication is connected
@@ -68,10 +68,10 @@ function handleLogout() {
       
       <ConnectionStatus status="connected" /> 
       {/* Create button - M2 will integrate board creation */}
-      <Button size="small">
-        <Plus size={16} />
-        Create
-      </Button>
+      <Button size="small" onClick={onCreateClick}>
+  <Plus size={16} />
+  Create
+</Button>
 
       {/* Profile menu */}
       <div className="navbar-profile">

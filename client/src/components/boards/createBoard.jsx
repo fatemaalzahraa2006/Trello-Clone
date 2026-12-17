@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import api from '../../services/api'
+import './createBoard.css'
 
 function CreateBoardModal({ onClose, onCreate }) {
   const [title, setTitle] = useState('')
@@ -35,7 +36,6 @@ function CreateBoardModal({ onClose, onCreate }) {
       onCreate(response.data.board)
     } catch (error) {
       console.error('Failed to create board:', error)
-
       alert(
         error.response?.data?.message ||
         'Failed to create board. Please try again.'
@@ -46,43 +46,71 @@ function CreateBoardModal({ onClose, onCreate }) {
   }
 
   return (
-    <div>
-      <h2>Create board</h2>
+    <div className="create-board-overlay" onClick={onClose}>
+      <div
+        className="create-board-panel"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="create-board-header">
+          <h2>Create board</h2>
+          <button
+            className="create-board-close"
+            onClick={onClose}
+            disabled={creating}
+          >
+            ×
+          </button>
+        </div>
 
-      <input
-        type="text"
-        placeholder="Enter board title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
+        <div
+          className="board-preview"
+          style={{ background }}
+        >
+          <div className="preview-column" />
+          <div className="preview-column" />
+          <div className="preview-column" />
+        </div>
 
-      <div>
-        <h3>Background</h3>
+        <label className="create-board-label">Background</label>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="board-colors">
           {colors.map((color) => (
             <button
               key={color}
+              type="button"
+              className={`board-color ${background === color ? 'selected' : ''}`}
+              style={{ backgroundColor: color }}
               onClick={() => setBackground(color)}
-              style={{
-                backgroundColor: color,
-                width: '40px',
-                height: '40px',
-                border: background === color ? '3px solid black' : 'none',
-                cursor: 'pointer'
-              }}
+              aria-label={`Choose ${color}`}
             />
           ))}
         </div>
+
+        <label className="create-board-label" htmlFor="board-title">
+          Board title <span>*</span>
+        </label>
+
+        <input
+          id="board-title"
+          className="create-board-input"
+          type="text"
+          placeholder="Enter board title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleCreate()
+          }}
+          autoFocus
+        />
+
+        <button
+          className="create-board-submit"
+          onClick={handleCreate}
+          disabled={creating || !title.trim()}
+        >
+          {creating ? 'Creating...' : 'Create'}
+        </button>
       </div>
-
-      <button onClick={handleCreate} disabled={creating}>
-        {creating ? 'Creating...' : 'Create'}
-      </button>
-
-      <button onClick={onClose} disabled={creating}>
-        Cancel
-      </button>
     </div>
   )
 }
