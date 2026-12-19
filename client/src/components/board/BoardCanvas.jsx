@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 //import FilterBar from "./FilterBar";
 
 import {
@@ -33,6 +33,7 @@ import EmptyBoard from "./EmptyBoard";
 import useCollapsedLists from "../../hooks/useCollapsedLists";
 import CopyListModal from "./CopyListModal";
 import usePinnedList from "../../hooks/usePinnedList";
+import usePinnedOffsets from "../../hooks/usePinnedOffsets";
 
 export default function BoardCanvas({ boardId, onSelectCard }) {
   /* m3*/
@@ -47,7 +48,7 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     clearError,
     addList,
     renameList,
-    deleteList,
+    deleteList, 
     reorderLists,
     setListColor,
     copyList,
@@ -56,8 +57,13 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     const { isCollapsed, toggleCollapsed } = useCollapsedLists(boardId);
     const [listToCopy, setListToCopy] = useState(null);
     const { pinnedIds, isPinned, togglePinned } = usePinnedList(boardId);
-    const pinnedOrder = lists.filter((l) => isPinned(l.id)); // get pinned lists in order they appear in the lists array
-    const lastPinnedId = pinnedOrder[pinnedOrder.length - 1]?.id ?? null;//get id of RM pinned list to put divier line after
+
+    const canvasRef = useRef(null);      // <-- add
+    usePinnedOffsets(canvasRef);  
+
+    const pinnedLists = lists.filter((l) => isPinned(l.id)); // get pinned lists in order they appear in the lists array
+    const unpinnedLists = lists.filter((l) => !isPinned(l.id));
+    const lastPinnedId = unpinnedLists.length > 0 ? pinnedLists.at(-1)?.id : null;
     
   const { getCardsByList, addCard, updateCard, deleteCard, moveCard } = useBoard();
 
@@ -97,8 +103,11 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     setActiveCard(null);
     if (!over || active.id === over.id) return;
 
-    if (activeType === "list" && over.data.current?.type === "list") {
-      reorderLists(active.data.current.listId, over.data.current.listId);
+    if (activeType === "list" && over.data.current?.type === "list") { //pinned lists cannot be moved to unpinned lists and vice versa
+      const fromId = active.data.current.listId; // the list being dragged - - taba3 dnd/dragndrop
+      const toId = over.data.current.listId; //target
+      if (isPinned(fromId) !== isPinned(toId)) return; //if one is pinned and the other is not no reordering
+      reorderLists(fromId, toId);
       return;
     }
 
@@ -141,6 +150,8 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     isPinned: isPinned(list.id),
   });
 
+  
+
   if (isLoading) {
     return (
       <div className="board-canvas">
@@ -152,7 +163,7 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
   }
 
   return (
-    <div className="board-canvas">
+    <div className="board-canvas" ref={canvasRef}>
       {/* Show an error banner above the empty-board state if an action fails - m3*/}
       {error && (
         <div className="board-error" role="alert">
@@ -181,9 +192,11 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
           {lists.map((list, index) => {
             const listCards = getCardsByList(list.id);
             return (
+             <Fragment key={list.id}> 
               <DragNDropList
-                key={list.id}
+                
                 list={list}
+                lastPinned={list.id === lastPinnedId}
                 cardCount={listCards.length}
                 actions={actionsFor(list, index)}
                 collapsed={isCollapsed(list.id)}
@@ -214,6 +227,10 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
                   ))}
                 </SortableContext>
               </DragNDropList>
+              
+             </Fragment>
+              
+              
             );
           })}
         </SortableContext>
