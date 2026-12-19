@@ -255,15 +255,18 @@
   background: rgba(255, 255, 255, 0.16);
 }
 
-/* Pinned list stays on the left with a vertical divider */
+/* pinned lists  grouped at left edge */
 .sortable-list.is-pinned {
-  order: -1;
-  position: sticky;
-  left: 0;
+  order: -1; /*move pinned before normla unpinned*/
   z-index: 2;
-  padding-right: 12px;
-  margin-right: 12px;
-  border-right: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.sortable-list.is-pinned:not(:has(+ .sortable-list.is-pinned)) /* +: "next sibling" */ 
+/*a pinned list NOT immediately followed by another pinned list*/
+{
+  padding-right: 12px; /*add space bteween last pinned adn divider*/
+  margin-right: 4px; /*space between divider and normal list*/
+  border-right: 1px solid rgba(255, 255, 255, 0.35); /*divider zat nafso*/
 }
 
 /* Color picker inside the menu */

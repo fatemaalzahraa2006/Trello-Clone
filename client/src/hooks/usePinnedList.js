@@ -1,33 +1,39 @@
 import { useCallback, useEffect, useState } from "react";
 
-const storageKey = (boardId) => `pinnedList:${boardId}`;
+//  per board so each board keeps its own pinned lists in this browser.
+const storageKey = (boardId) => `pinnedLists:${boardId}`;
 
 const readPinned = (boardId) => {
   try {
-    return localStorage.getItem(storageKey(boardId)) || null;
+    // throws and falls back to [] when nothing is stored yet.
+    const parsed = JSON.parse(localStorage.getItem(storageKey(boardId)));
+    return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
-    return null;
+    return [];
   }
 };
 
-// One pinned list per board, remembered in this browser.
+// tracks multiple pinned list IDs for a board 1in localstorage
 export default function usePinnedList(boardId) {
-  const [pinnedId, setPinnedId] = useState(() => readPinned(boardId));
+  // react to read localStorage only once on 1st mount skipping that work on later re-renders
+  const [pinnedIds, setPinnedIds] = useState(() => readPinned(boardId));
 
-  // Load the saved pin when another board opens
+  //reload pinned when switching to diff board
   useEffect(() => {
-    setPinnedId(readPinned(boardId));
+    setPinnedIds(readPinned(boardId));
   }, [boardId]);
 
   const togglePinned = useCallback(
     (listId) => {
-      setPinnedId((prev) => {
-        const next = prev === listId ? null : listId;
+      const id = String(listId);
+      setPinnedIds((prev) => {
+        const next = prev.includes(id)
+          ? prev.filter((item) => item !== id)
+          : [...prev, id];
         try {
-          if (next) localStorage.setItem(storageKey(boardId), next);
-          else localStorage.removeItem(storageKey(boardId));
+          localStorage.setItem(storageKey(boardId), JSON.stringify(next));
         } catch {
-          // Storage can be unavailable; the pin still works for this visit.
+          
         }
         return next;
       });
@@ -35,5 +41,11 @@ export default function usePinnedList(boardId) {
     [boardId]
   );
 
-  return { pinnedId, togglePinned };
+  //checks if a list is pinned by id
+  const isPinned = useCallback(
+    (listId) => pinnedIds.includes(String(listId)),
+    [pinnedIds]
+  );
+
+  return { pinnedIds, isPinned, togglePinned };
 }

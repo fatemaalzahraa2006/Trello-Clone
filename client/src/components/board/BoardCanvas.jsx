@@ -54,8 +54,10 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     } = boardListsApi;
    
     const { isCollapsed, toggleCollapsed } = useCollapsedLists(boardId);
-    const { pinnedId, togglePinned } = usePinnedList(boardId);
     const [listToCopy, setListToCopy] = useState(null);
+    const { pinnedIds, isPinned, togglePinned } = usePinnedList(boardId);
+    const pinnedOrder = lists.filter((l) => isPinned(l.id)); // get pinned lists in order they appear in the lists array
+    const lastPinnedId = pinnedOrder[pinnedOrder.length - 1]?.id ?? null;//get id of RM pinned list to put divier line after
     
   const { getCardsByList, addCard, updateCard, deleteCard, moveCard } = useBoard();
 
@@ -136,7 +138,7 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
     onChangeColor: (color) => setListColor(list.id, color),
     onCopyRequest: () => setListToCopy(list),
     onTogglePin: () => togglePinned(list.id),
-    isPinned: pinnedId === list.id,
+    isPinned: isPinned(list.id),
   });
 
   if (isLoading) {
@@ -186,7 +188,8 @@ export default function BoardCanvas({ boardId, onSelectCard }) {
                 actions={actionsFor(list, index)}
                 collapsed={isCollapsed(list.id)}
                 onToggleCollapse={() => toggleCollapsed(list.id)}
-                pinned={pinnedId === list.id}
+                pinned={isPinned(list.id)}
+                
                 footer={
                   <AddCard
                     isOpen={openComposerListId === list.id}
