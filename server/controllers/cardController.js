@@ -96,11 +96,11 @@ const updateCard = async (req, res) => {
             new: true,
             runValidators: true
         });
-         await announce(req, card.list, 'card:updated', { cardId: String(card._id) });
-
-        if (!card) {
+            if (!card) {
             return res.status(404).json({ message: 'Card not found' });
         }
+
+        await announce(req, card.list, 'card:updated', { cardId: String(card._id) });
 
         res.json(card);
     } catch (error) {
@@ -137,10 +137,11 @@ const deleteCard = async (req, res) => {
             );
         }
 
+            await announce(req, card.list, 'card:deleted', { cardId: String(card._id) });
+
         res.json({ message: 'Card deleted' });
     } catch (error) {
         console.error(error);
-                await announce(req, card.list, 'card:deleted', { cardId: String(card._id) });
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -199,7 +200,10 @@ const moveCard = async (req, res) => {
         // One bulk write applies all the changes together
         await Card.bulkWrite(ops);
 
-      await announce(req, moved.list, 'card:moved', {
+        // Re-read the card so we return its new list and position
+        const moved = await Card.findById(id);
+
+        await announce(req, moved.list, 'card:moved', {
             cardId: String(moved._id),
             fromListId: String(fromList),
             toListId: String(toList),

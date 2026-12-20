@@ -13,6 +13,7 @@
   overflow-x: auto;
   overflow-y: auto;
   color: #172b4d;
+  background: inherit; /* same color as the board, so the pinned lists can copy it */
 }
 
 
@@ -255,18 +256,47 @@
   background: rgba(255, 255, 255, 0.16);
 }
 
+
+
 /* pinned lists  grouped at left edge */
 .sortable-list.is-pinned {
-  order: -1; /*move pinned before normla unpinned*/
-  z-index: 2;
+  
+ 
+ position: sticky;
+ z-index: 3;
+ order: -1; /* pinned lists stay at the left edge of the board canvas, before unpinned lists. */
+ background: inherit;
+
 }
 
-.sortable-list.is-pinned:not(:has(+ .sortable-list.is-pinned)) /* +: "next sibling" */ 
-/*a pinned list NOT immediately followed by another pinned list*/
-{
-  padding-right: 12px; /*add space bteween last pinned adn divider*/
-  margin-right: 4px; /*space between divider and normal list*/
-  border-right: 1px solid rgba(255, 255, 255, 0.35); /*divider zat nafso*/
+/* unpinned lists stay behind pinned ones when scrolling */
+.sortable-list:not(.is-pinned) {
+  
+  z-index: 1;
+}
+
+/* A cover behind each pinned list: as tall as the board and wider by the gap,
+   so unpinned lists disappear completely when they slide underneath. */
+.sortable-list.is-pinned::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: -12px;   /* 12px = the gap between lists */
+  height: calc(100vh - 220px);
+  background: inherit;
+  z-index: -1;
+}
+
+.sortable-list.is-last-pinned::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 2px;
+  height: calc(100vh - 320px);
+  background: white;
+  opacity: 0.6;
 }
 
 /* Color picker inside the menu */

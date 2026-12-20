@@ -27,7 +27,7 @@ export default function DragNDropList({ list, children, ...listProps }) {
     <div
       ref={setNodeRef}
       style={style}
-                  className={`sortable-list${isDragging ? " is-dragging" : ""}${listProps.collapsed ? " is-collapsed" : ""}${listProps.pinned ? " is-pinned" : ""}`}
+                  className={`sortable-list${isDragging ? " is-dragging" : ""}${listProps.collapsed ? " is-collapsed" : ""}${listProps.pinned ? " is-pinned" : ""}${listProps.lastPinned ? " is-last-pinned" : ""}`}
     >
       <List
         list={list}

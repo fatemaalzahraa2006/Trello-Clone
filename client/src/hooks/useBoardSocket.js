@@ -3,7 +3,7 @@ import { io } from "socket.io-client";
 import { getToken } from "../utils/tokenStorage";
 
 // One connection for the whole app. It connects only when a board page uses the hook.
-const socket = io(import.meta.env.VITE_SOCKET_URL || "http://localhost:5000", {
+const socket = io(import.meta.env.VITE_API_URL || "http://localhost:5000", {
   autoConnect: false,
   // Asked again on every (re)connect, so it always sends the current token
   auth: (cb) => cb({ token: getToken() }),
@@ -13,6 +13,32 @@ export const onBoardEvent = (event, cb) => {
   socket.on(event, cb);
   return () => socket.off(event, cb);
 };
+// "idle" = never connected (e.g. on the boards list), so the navbar can hide the pill
+export function useSocketStatus() {
+  const [status, setStatus] = useState(
+    socket.connected ? "connected" : socket.active ? "connecting" : "idle"
+  );
+
+  useEffect(() => {
+    const onConnect = () => setStatus("connected");
+    const onDown = () => setStatus("offline");
+    const onRetry = () => setStatus("connecting");
+
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDown);
+    socket.on("connect_error", onDown);
+    socket.io.on("reconnect_attempt", onRetry);
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDown);
+      socket.off("connect_error", onDown);
+      socket.io.off("reconnect_attempt", onRetry);
+    };
+  }, []);
+
+  return status;
+}
 export function useBoardSocket(boardId) {
   const [connected, setConnected] = useState(socket.connected);
 
