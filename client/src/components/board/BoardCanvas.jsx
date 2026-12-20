@@ -19,7 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import DragNDropList from "./DragNDropList";
 import List from "./List";
-import AddListForm from "./AddListForm";
+import AddListForm from "./addListForm";
 import DeleteListModal from "./DeleteListModal";
 import useBoardLists from "../../hooks/useBoardLists";
 import { useBoard } from "../../context/BoardContext";
