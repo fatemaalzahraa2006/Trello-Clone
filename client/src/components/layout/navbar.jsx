@@ -10,6 +10,7 @@ import Avatar from '../common/avatar'
 import './navbar.css'
 import SearchBar from '../navbar/SearchBar'//m6
 import ConnectionStatus from '../common/ConnectionStatus'//m6
+import { useSocketStatus } from '../../hooks/useBoardSocket'
 
 function Navbar({ onCreateClick }) {
 //   const [isProfileOpen, setIsProfileOpen] = useState(false)
@@ -19,6 +20,7 @@ function Navbar({ onCreateClick }) {
 //     name: 'Fatema Mohamed',
 //     imageUrl: '',
 //   }
+const socketStatus = useSocketStatus()
 
 const [isProfileOpen, setIsProfileOpen] = useState(false)
 
@@ -65,8 +67,7 @@ function handleLogout() {
         />
       </div>*/}
       <SearchBar /> {/*//m6 part*/}
-      
-      <ConnectionStatus status="connected" /> 
+      {socketStatus !== 'idle' && <ConnectionStatus status={socketStatus} />}
       {/* Create button - M2 will integrate board creation */}
       <Button size="small" onClick={onCreateClick}>
   <Plus size={16} />
