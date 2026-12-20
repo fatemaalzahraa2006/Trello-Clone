@@ -19,8 +19,12 @@ const dueDateRoutes = require('./routes/dueDateRoutes');
 const app = express();
 
 // Middleware
+const CLIENT_URL =
+    process.env.CLIENT_URL || 'http://localhost:5173';
+
 app.use(cors({
-    origin: 'http://localhost:5173'
+    origin: CLIENT_URL,
+    credentials: true
 }));
 
 // 4mb so Base64 avatar images fit (default limit is only 100kb)
@@ -66,7 +70,8 @@ const startServer = async () => {
 
         // Express and Socket.io share one HTTP server (M6)
         const httpServer = http.createServer(app);
-        const io = initSocket(httpServer, 'http://localhost:5173');
+        const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+        const io = initSocket(httpServer, CLIENT_URL);
         app.set('io', io);
 
         const port = process.env.PORT || 5000;
