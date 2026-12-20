@@ -13,6 +13,32 @@ export const onBoardEvent = (event, cb) => {
   socket.on(event, cb);
   return () => socket.off(event, cb);
 };
+// "idle" = never connected (e.g. on the boards list), so the navbar can hide the pill
+export function useSocketStatus() {
+  const [status, setStatus] = useState(
+    socket.connected ? "connected" : socket.active ? "connecting" : "idle"
+  );
+
+  useEffect(() => {
+    const onConnect = () => setStatus("connected");
+    const onDown = () => setStatus("offline");
+    const onRetry = () => setStatus("connecting");
+
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDown);
+    socket.on("connect_error", onDown);
+    socket.io.on("reconnect_attempt", onRetry);
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDown);
+      socket.off("connect_error", onDown);
+      socket.io.off("reconnect_attempt", onRetry);
+    };
+  }, []);
+
+  return status;
+}
 export function useBoardSocket(boardId) {
   const [connected, setConnected] = useState(socket.connected);
 
