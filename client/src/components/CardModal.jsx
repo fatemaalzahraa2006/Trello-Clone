@@ -162,7 +162,7 @@ export default function CardModal({ cardId, onClose }) {
     if (diffDays < 0) {
       return "overdue";
     }
-    if (diffDays <= 2) {
+    if (diffDays <= 1) {
       return "due-soon";
     }
     return "upcoming";
