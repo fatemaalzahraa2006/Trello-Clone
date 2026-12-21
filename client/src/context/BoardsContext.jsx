@@ -1,6 +1,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../services/api'
+import { useAuth } from './AuthContext'
 
 const BoardsContext = createContext()
 
@@ -8,23 +9,47 @@ export function BoardsProvider({ children }) {
   const [boards, setBoards] = useState([])
   const [loading, setLoading] = useState(true)
 
+  const { currentUser } = useAuth()
+  const userId = currentUser?._id || currentUser?.id
+
   useEffect(() => {
+    if (!userId) {
+      setBoards([])
+      setLoading(false)
+      return
+    }
+
+    let cancelled = false
+
+    setLoading(true)
+    setBoards([])
+
     async function fetchBoards() {
       try {
         const response = await api.get('/boards')
+        const { yourBoards = [], sharedBoards = [] } = response.data
 
-        const { yourBoards, sharedBoards } = response.data
-
-        setBoards([...yourBoards, ...sharedBoards])
+        if (!cancelled) {
+          setBoards([...yourBoards, ...sharedBoards])
+        }
       } catch (error) {
-        console.error('Failed to fetch boards:', error)
+        if (!cancelled) {
+          console.error('Failed to fetch boards:', error)
+          setBoards([])
+        }
       } finally {
-        setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
     }
 
     fetchBoards()
-  }, [])
+
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
 
   return (
     <BoardsContext.Provider value={{ boards, setBoards, loading }}>
