@@ -31,7 +31,10 @@ const createComment = async (req, res) => {
         }
 
         if (typeof text !== 'string' || text.trim() === '') {
-            return res.status(400).json({ message: 'Comment cannot be empty' });
+           return res.status(400).json({ message: 'Comment cannot be empty' });
+        }
+        if (text.trim().length > 2000) {
+           return res.status(400).json({ message: 'Comment cannot be longer than 2000 characters' });
         }
 
         const comment = await Comment.create({

@@ -461,6 +461,7 @@ export default function CardModal({ cardId, onClose }) {
                 value={newComment}
                 placeholder="Write a comment..."
                 onChange={(e) => setNewComment(e.target.value)}
+                maxLength={2000}
               />
               {newComment.trim() !== "" && (
                 <button className="primary-btn" onClick={saveComment}>Save</button>
@@ -486,6 +487,7 @@ export default function CardModal({ cardId, onClose }) {
                           className="comment-edit"
                           value={editingCommentText}
                           onChange={(e) => setEditingCommentText(e.target.value)}
+                          maxLength={2000}
                         />
                         <div className="button-row">
                           <button className="primary-btn" onClick={saveEditedComment}>Save</button>
