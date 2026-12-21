@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Card = require('../models/Card');
 const List = require('../models/List');
+const Comment = require('../models/Comment');
 const { emitToBoard } = require('../socket');
 
 //  (Heba).
@@ -123,6 +124,8 @@ const deleteCard = async (req, res) => {
         if (!card) {
             return res.status(404).json({ message: 'Card not found' });
         }
+          // Delete this card's comments too
+        await Comment.deleteMany({ card: card._id });
 
         // Close the gap: re-number the remaining cards of that list
         const rest = await Card.find({ list: card.list }).sort({ position: 1 });

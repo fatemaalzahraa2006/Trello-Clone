@@ -6,6 +6,8 @@ const List = require('../models/List');
 const Card = require('../models/Card');
 const mongoose = require('mongoose');
 const { removeUserFromBoard } = require('../socket');
+const Comment = require('../models/Comment');
+const Label = require('../models/Label');
 // CREATE A BOARD
 const createBoard = async (req, res) => {
     try {
@@ -279,6 +281,11 @@ const deleteBoard = async (req, res) => {
                 //m3 
         // Delete the cards of the board's lists first, then the lists
         const boardLists = await List.find({ board: board._id }).select('_id');
+        // Delete the comments of the board's cards, then the board's labels
+        const boardCards = await Card.find({ list: { $in: boardLists.map((l) => l._id) } });
+        const boardCardIds = boardCards.map((c) => c._id);
+        await Comment.deleteMany({ card: { $in: boardCardIds } });
+        await Label.deleteMany({ board: board._id });
         await Card.deleteMany({ list: { $in: boardLists.map((l) => l._id) } });
         await List.deleteMany({ board: board._id });
         //m3 end

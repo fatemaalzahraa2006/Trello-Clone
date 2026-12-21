@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const List = require('../models/List');
 const Card = require('../models/Card');
 const LIST_COLORS = require('../config/listColors');
+const Comment = require('../models/Comment');
 const { emitToBoard } = require('../socket');
 
 // (heba).
@@ -262,6 +263,10 @@ const deleteList = async (req, res) => {
                 message: 'List not found'
             });
         }
+        // Delete the comments of this list's cards first
+        const listCards = await Card.find({ list: list._id });
+        const listCardIds = listCards.map((c) => c._id);
+        await Comment.deleteMany({ card: { $in: listCardIds } });
 
                 // Delete the cards of this list first, so none are left behind
         await Card.deleteMany({ list: list._id });
