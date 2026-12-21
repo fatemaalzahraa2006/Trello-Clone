@@ -82,6 +82,66 @@ export function BoardProvider({ children, boardId }) {
     const stops = events.map((e) => subscribe(e, onChange));
     return () => stops.forEach((stop) => stop());
   }, [subscribe, reloadCards, myId]);
+    
+  useEffect(() => {
+    async function reloadCardDetails(payload) {
+      // My own change is already on my screen
+      if (payload.actorId === String(myId)) {
+        return;
+      }
+
+      try {
+        const newLabels = await labelApi.fetchLabels(boardId);
+        const newMembers = await assigneeApi.fetchBoardMembers(boardId);
+        const { data } = await api.get(`/boards/${boardId}/lists`);
+
+        // Get the cards of every list, one list at a time
+        let newCards = [];
+        for (let i = 0; i < data.lists.length; i++) {
+          const listCards = await cardApi.fetchCards(data.lists[i]._id);
+          newCards = newCards.concat(listCards);
+        }
+
+        // If the change was on one card, get that card's comments again
+        let newComments = [];
+        if (payload.cardId) {
+          newComments = await commentApi.fetchComments(payload.cardId);
+        }
+
+        setLabels(newLabels);
+        setMembers(newMembers);
+        setCards((oldCards) =>
+          newCards.map((card) => {
+            const oldCard = oldCards.find((c) => c.id === card.id);
+            const cardLabels = newLabels.filter((label) => idsInclude(card.labels, label.id));
+            const cardAssignees = newMembers.filter((member) => idsInclude(card.assignees, member.id));
+
+            // Keep the comments we already had, unless this is the changed card
+            let comments = [];
+            if (oldCard && oldCard.comments) {
+              comments = oldCard.comments;
+            }
+            if (card.id === payload.cardId) {
+              comments = newComments;
+            }
+
+            return {
+              ...card,
+              labels: cardLabels,
+              assignees: cardAssignees,
+              comments: comments,
+              commentCount: comments.length,
+            };
+          })
+        );
+      } catch (error) {
+        console.error("Could not reload card details", error);
+      }
+    }
+
+    const stop = subscribe("card:details", reloadCardDetails);
+    return () => stop();
+  }, [subscribe, boardId, myId]);
   // Load the cards from the backend. If it fails (server off, not logged in),
   // we keep the mock cards so the app still works.
 useEffect(() => {

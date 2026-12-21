@@ -38,6 +38,7 @@ export default function CardModal({ cardId, onClose }) {
 
   const card = cards.find((c) => c.id === cardId);
   const cardTitle = card ? card.title : "";
+  const cardCompleted = card ? card.completed : false;
 
   const [titleDraft, setTitleDraft] = useState(card ? card.title : "");
   const [descDraft, setDescDraft] = useState(card ? card.description : "");
@@ -63,6 +64,10 @@ export default function CardModal({ cardId, onClose }) {
       setTitleDraft(cardTitle);
     }
   }, [cardTitle]);
+    // keep the complete circle updated if it changes from outside
+  useEffect(() => {
+    setCompleted(cardCompleted);
+  }, [cardCompleted]);
 
   // Load this card's comments from the backend when the modal opens
   useEffect(() => {

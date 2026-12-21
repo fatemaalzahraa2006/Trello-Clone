@@ -1,5 +1,5 @@
 const Card = require('../models/Card');
-
+const announceCardDetails = require('../announceCardDetails');
 
 const updateDueDate = async (req, res) => {
     try {
@@ -49,6 +49,7 @@ const updateDueDate = async (req, res) => {
 
         await card.save();
 
+        announceCardDetails(req, req.boardId, cardId);
         res.json(card);
     } catch (error) {
         if (error.name === 'CastError') {

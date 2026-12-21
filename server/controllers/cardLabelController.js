@@ -1,7 +1,7 @@
 const Card = require('../models/Card');
 const List = require('../models/List');
 const Label = require('../models/Label');
-
+const announceCardDetails = require('../announceCardDetails');
 
 const addLabelToCard = async (req, res) => {
     try {
@@ -47,7 +47,7 @@ const addLabelToCard = async (req, res) => {
             card.labels.push(labelId);
             await card.save();
         }
-
+        announceCardDetails(req, req.boardId, cardId);
         res.json(card);
     } catch (error) {
         if (error.name === 'CastError') {
@@ -75,7 +75,7 @@ const removeLabelFromCard = async (req, res) => {
         
         card.labels = card.labels.filter((id) => String(id) !== String(labelId));
         await card.save();
-
+        announceCardDetails(req, req.boardId, cardId);
         res.json(card);
     } catch (error) {
         if (error.name === 'CastError') {

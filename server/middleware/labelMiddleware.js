@@ -21,7 +21,7 @@ const requireLabelMember = async (req, res, next) => {
         if (!board) {
             return res.status(404).json({ message: 'Label not found or you do not have access' });
         }
-
+        req.boardId = board._id;
         next();
     } catch (error) {
         if (error.name === 'CastError') {

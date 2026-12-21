@@ -24,7 +24,7 @@ const isMemberOfCardBoard = async (cardId, userId) => {
         return false;
     }
 
-    return true;
+    return board._id;
 };
 
 const requireCardMember = async (req, res, next) => {
@@ -32,12 +32,12 @@ const requireCardMember = async (req, res, next) => {
         const cardId = req.params.cardId;
         const userId = req.user._id;
 
-        const allowed = await isMemberOfCardBoard(cardId, userId);
+        const boardId = await isMemberOfCardBoard(cardId, userId);
 
-        if (!allowed) {
+        if (!boardId) {
             return res.status(404).json({ message: 'Card not found or you do not have access' });
         }
-
+        req.boardId = boardId;
         next();
     } catch (error) {
         if (error.name === 'CastError') {
@@ -60,11 +60,12 @@ const requireCommentMember = async (req, res, next) => {
         if (!comment) {
             return res.status(404).json({ message: 'Comment not found' });
         }
-        const allowed = await isMemberOfCardBoard(comment.card, userId);
+        const boardId = await isMemberOfCardBoard(comment.card, userId);
 
-        if (!allowed) {
+        if (!boardId) {
             return res.status(404).json({ message: 'Comment not found or you do not have access' });
         }
+        req.boardId = boardId;
 
         next();
     } catch (error) {

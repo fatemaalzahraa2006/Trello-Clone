@@ -1,7 +1,7 @@
 const Card = require('../models/Card');
 const List = require('../models/List');
 const Board = require('../models/Board');
-
+const announceCardDetails = require('../announceCardDetails');
 const addAssignee = async (req, res) => {
     try {
         const cardId = req.params.cardId;
@@ -40,7 +40,7 @@ const addAssignee = async (req, res) => {
             card.assignees.push(userId);
             await card.save();
         }
-
+        announceCardDetails(req, req.boardId, cardId);
         res.json(card);
     } catch (error) {
         if (error.name === 'CastError') {
@@ -65,7 +65,7 @@ const removeAssignee = async (req, res) => {
 
         card.assignees = card.assignees.filter((id) => String(id) !== String(userId));
         await card.save();
-
+        announceCardDetails(req, req.boardId, cardId);
         res.json(card);
     } catch (error) {
         if (error.name === 'CastError') {

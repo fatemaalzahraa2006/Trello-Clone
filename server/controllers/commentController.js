@@ -1,5 +1,5 @@
 const Comment = require('../models/Comment');
-
+const announceCardDetails = require('../announceCardDetails');
 
 // returns all the comments of one card wa newest first
 const getComments = async (req, res) => {
@@ -43,7 +43,7 @@ const createComment = async (req, res) => {
             authorName: req.user.name,
             text: text
         });
-
+        announceCardDetails(req, req.boardId, cardId);
         res.status(201).json(comment);
     } catch (error) {
         if (error.name === 'CastError') {
@@ -85,7 +85,7 @@ const updateComment = async (req, res) => {
 
         comment.text = text;
         await comment.save();
-
+        announceCardDetails(req, req.boardId, comment.card);
         res.json(comment);
     } catch (error) {
         if (error.name === 'CastError') {
@@ -119,7 +119,7 @@ const deleteComment = async (req, res) => {
 
        
         await Comment.deleteOne({ _id: commentId });
-
+        announceCardDetails(req, req.boardId, comment.card);
         res.json({ message: 'Comment deleted' });
     } catch (error) {
         if (error.name === 'CastError') {

@@ -1,6 +1,6 @@
 const Label = require('../models/Label');
 const Card = require('../models/Card');
-
+const announceCardDetails = require('../announceCardDetails');
 // Helper: a colour must be text like "#61bd4f" (a # and 6 characters)
 const isValidColor = (color) => {
     if (typeof color !== 'string') {
@@ -65,7 +65,7 @@ const createLabel = async (req, res) => {
             name: name,
             color: color
         });
-
+        announceCardDetails(req, boardId, null);
         res.status(201).json(label);
     } catch (error) {
         if (error.name === 'CastError') {
@@ -117,7 +117,7 @@ const updateLabel = async (req, res) => {
             label.color = color;
         }
         await label.save();
-
+        announceCardDetails(req, req.boardId, null);
         res.json(label);
     } catch (error) {
         if (error.name === 'CastError') {
@@ -155,7 +155,7 @@ const deleteLabel = async (req, res) => {
 
       
         await Label.deleteOne({ _id: labelId });
-
+        announceCardDetails(req, req.boardId, null);
         res.json({ message: 'Label deleted' });
     } catch (error) {
         if (error.name === 'CastError') {
