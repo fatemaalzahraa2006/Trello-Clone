@@ -1,4 +1,5 @@
-
+import { useEffect } from 'react'
+import { onBoardEvent } from '../../hooks/useBoardSocket'
 import api from '../../services/api'
 import BoardCanvas from '../../components/board/BoardCanvas'
 import { useAuth } from '../../context/AuthContext'
@@ -14,6 +15,79 @@ function BoardPage() {
   const navigate = useNavigate()
 
   const { boards, setBoards, loading } = useBoards()
+  useEffect(() => {
+  if (!boardId) return
+
+  const isCurrentBoard = (payload) =>
+    String(payload?.boardId) === String(boardId)
+
+  // Another user renamed this board
+  const stopUpdated = onBoardEvent('board:updated', (payload) => {
+    if (!isCurrentBoard(payload)) return
+
+    setBoards((prev) =>
+      prev.map((b) =>
+        String(b._id) === String(boardId)
+          ? { ...b, title: payload.title }
+          : b
+      )
+    )
+  })
+
+  // Someone invited or removed a member
+  const stopMembersUpdated = onBoardEvent(
+    'board:members-updated',
+    async (payload) => {
+      if (!isCurrentBoard(payload)) return
+
+      try {
+        const response = await api.get(`/boards/${boardId}/members`)
+
+        setBoards((prev) =>
+          prev.map((b) =>
+            String(b._id) === String(boardId)
+              ? { ...b, members: response.data.members }
+              : b
+          )
+        )
+      } catch (error) {
+        console.error('Could not refresh board members:', error)
+      }
+    }
+  )
+
+  // The board was deleted
+  const stopDeleted = onBoardEvent('board:deleted', (payload) => {
+    if (!isCurrentBoard(payload)) return
+
+    setBoards((prev) =>
+      prev.filter((b) => String(b._id) !== String(boardId))
+    )
+
+    navigate('/boards')
+  })
+
+  // The current user was removed from this board
+  const stopRevoked = onBoardEvent(
+    'board-access-revoked',
+    (payload) => {
+      if (!isCurrentBoard(payload)) return
+
+      setBoards((prev) =>
+        prev.filter((b) => String(b._id) !== String(boardId))
+      )
+
+      navigate('/boards')
+    }
+  )
+
+  return () => {
+    stopUpdated()
+    stopMembersUpdated()
+    stopDeleted()
+    stopRevoked()
+  }
+}, [boardId, setBoards, navigate])
   if (loading) {
     return <p>Loading board...</p>
   }

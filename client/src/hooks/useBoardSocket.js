@@ -83,3 +83,19 @@ export function useBoardSocket(boardId) {
 
   return { subscribe, connected };
 }
+export function useSocketConnection(enabled) {
+  useEffect(() => {
+    if (!enabled) {
+      socket.disconnect();
+      return;
+    }
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [enabled]);
+}
