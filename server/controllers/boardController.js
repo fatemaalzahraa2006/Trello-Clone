@@ -5,7 +5,7 @@ const User = require('../models/User');
 const List = require('../models/List');
 const Card = require('../models/Card');
 const mongoose = require('mongoose');
-
+const { removeUserFromBoard } = require('../socket');
 // CREATE A BOARD
 const createBoard = async (req, res) => {
     try {
@@ -252,7 +252,11 @@ const removeMember = async (req, res) => {
         );
 
         await board.save();
+      const io = req.app.get('io');
 
+if (io) {
+    await removeUserFromBoard(io, board._id, memberId);
+}
         res.status(200).json({
             message: 'Member removed successfully'
         });

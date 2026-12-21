@@ -20,6 +20,7 @@ function initSocket(httpServer, allowedOrigin) {
             const token = socket.handshake.auth && socket.handshake.auth.token;
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
             socket.userId = decoded.id;
+            socket.data.userId = decoded.id;
             next();
         } catch (err) {
             next(new Error('unauthorized'));
@@ -55,5 +56,20 @@ function emitToBoard(io, boardId, event, payload) {
         Object.assign({}, payload, { boardId: String(boardId) })
     );
 }
+// Remove all active connections belonging to a user from a board room (law removed aw they left)
+async function removeUserFromBoard(io, boardId, userId) {
+    const boardRoom = room(boardId);
 
-module.exports = { initSocket, emitToBoard, isBoardMember };
+    const sockets = await io.in(boardRoom).fetchSockets();
+
+    for (const socket of sockets) {
+        if (String(socket.data.userId) === String(userId)) {
+            socket.emit('board-access-revoked', {
+                boardId: String(boardId)
+            });
+
+            await socket.leave(boardRoom);
+        }
+    }
+}
+module.exports = { initSocket, emitToBoard, isBoardMember, removeUserFromBoard };
