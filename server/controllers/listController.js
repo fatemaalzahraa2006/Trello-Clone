@@ -169,6 +169,9 @@ const updateList = async (req, res) => {
 
         await list.save();
 
+        // Tell the other members (their screens reload the lists) - live 
+        announce(req, 'list:updated', { listId: String(list._id) });
+
         res.status(200).json({
             message: 'List updated successfully',
             list
@@ -347,6 +350,10 @@ const copyList = async (req, res) => {
         const cards = await Card.find({ list: original._id })
             .sort({ position: 1 })
             .lean();
+        
+        // Tell the other members: a new list appeared, and it has cards - live update
+        announce(req, 'list:created', { listId: String(copy._id) });
+
 
         if (cards.length > 0) {
             await Card.insertMany(
