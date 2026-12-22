@@ -3,7 +3,11 @@ import { io } from "socket.io-client";
 import { getToken } from "../utils/tokenStorage";
 
 // One connection for the whole app. It connects only when a board page uses the hook.
-const socket = io(import.meta.env.VITE_API_URL || "http://localhost:5000", {
+const SOCKET_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/api\/?$/, "");
+
+const socket = io(SOCKET_URL, {
   autoConnect: false,
   // Asked again on every (re)connect, so it always sends the current token
   auth: (cb) => cb({ token: getToken() }),
@@ -93,9 +97,5 @@ export function useSocketConnection(enabled) {
     if (!socket.connected) {
       socket.connect();
     }
-
-    return () => {
-      socket.disconnect();
-    };
   }, [enabled]);
 }
