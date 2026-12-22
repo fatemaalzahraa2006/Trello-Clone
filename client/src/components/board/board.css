@@ -1,0 +1,559 @@
+/* Board page: fills the screen, canvas scrolls sideways inside it */
+
+
+/* Horizontal canvas */
+
+.board-canvas {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding-bottom: 120px; /* extra room at the bottom for open dropdown menus */
+  min-height: calc(100vh - 200px);
+  overflow-x: auto;
+  overflow-y: auto;
+  color: #172b4d;
+  background: inherit; /* same color as the board, so the pinned lists can copy it */
+}
+
+
+
+/* List (column) */
+.list {
+  flex: 0 0 272px;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  background: #ebecf0;
+  border-radius: 3px;
+  color: #172b4d;
+  max-height: calc(100vh - 220px); /*long list scrolls inside itself.*/
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px;
+}
+
+.list-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.list-count {
+  font-size: 12px;
+  color: #5e6c84;
+}
+
+.list-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px;
+  overflow-y: auto;
+  min-height: 8px;
+}
+
+.list-footer {
+  padding: 8px;
+}
+
+.add-card-placeholder {
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  color: #5e6c84;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.add-card-placeholder:hover {
+  background: rgba(9, 30, 66, 0.08);
+  color: #172b4d;
+}
+
+/* TEMPORARY: remove when M4's Card is plugged in */
+.dummy-card {
+  padding: 8px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(9, 30, 66, 0.25);
+  font-size: 14px;
+}
+
+/* Add another list */
+.add-list-slot {
+  flex: 0 0 272px;
+}
+
+.add-list-trigger {
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.24);
+  border: none;
+  border-radius: 3px;
+}
+
+.add-list-trigger:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.add-list-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: #ebecf0;
+  border-radius: 3px;
+}
+
+.add-list-form input {
+  padding: 8px;
+  border: 2px solid #0c66e4;
+  border-radius: 3px;
+}
+
+.add-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-list-cancel {
+  font-size: 22px;
+  line-height: 1;
+  color: #5e6c84;
+  background: transparent;
+  border: none;
+}
+/*3rd day:list header and menu*/
+
+/* List header: title, count, menu */
+.list-header {
+  gap: 4px;
+}
+
+.list-title {
+  flex: 1;
+  cursor: pointer;
+}
+
+.list-title-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 2px solid #0c66e4;
+  border-radius: 3px;
+}
+
+.list-menu {
+  position: relative;
+}
+
+.list-menu-trigger {
+  padding: 2px 8px;
+  font-size: 18px;
+  line-height: 1;
+  color: #5e6c84;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+}
+
+.list-menu-trigger:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.list-menu-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 100;
+  min-width: 200px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 4px 8px rgba(9, 30, 66, 0.25);
+}
+
+.list-menu-dropdown button {
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  color: #172b4d;
+  background: transparent;
+  border: none;
+}
+
+.list-menu-dropdown button:hover:not(:disabled) {
+  background: #f1f2f4;
+}
+
+.list-menu-dropdown button:disabled {
+  color: #a5adba;
+}
+
+.list-menu-dropdown .menu-danger {
+  color: #c9372c;
+}
+/* Loading skeleton */
+.list-skeleton {
+  flex: 0 0 272px;
+  gap: 8px;
+  padding: 10px 8px;
+}
+
+.skeleton-bar {
+  background: #dcdfe4;
+  border-radius: 3px;
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton-title {
+  width: 40%;
+  height: 16px;
+  margin: 0 4px 6px;
+}
+
+.skeleton-card {
+  height: 36px;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* List colors */
+.list-colored {
+  background: var(--list-color);
+  color: #fff;
+}
+
+.list-colored .list-count,
+.list-colored .list-menu-trigger,
+.list-colored .list-collapse-btn,
+.list-colored .add-card-placeholder {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.list-colored .list-menu-trigger:hover,
+.list-colored .list-collapse-btn:hover,
+.list-colored .add-card-placeholder:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+
+
+/* pinned lists  grouped at left edge */
+.sortable-list.is-pinned {
+  
+ 
+ position: sticky;
+ z-index: 3;
+ order: -1; /* pinned lists stay at the left edge of the board canvas, before unpinned lists. */
+ background: inherit;
+
+}
+
+/* unpinned lists stay behind pinned ones when scrolling */
+.sortable-list:not(.is-pinned) {
+  
+  z-index: 1;
+}
+
+/* A cover behind each pinned list: as tall as the board and wider by the gap,
+   so unpinned lists disappear completely when they slide underneath. */
+.sortable-list.is-pinned::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: -12px;   /* 12px = the gap between lists */
+  height: calc(100vh - 220px);
+  background: inherit;
+  z-index: -1;
+}
+
+.sortable-list.is-last-pinned::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 2px;
+  height: calc(100vh - 320px);
+  background: white;
+  opacity: 0.6;
+}
+
+/* Color picker inside the menu */
+.list-menu-dropdown {
+  min-width: 200px;
+}
+
+.menu-colors {
+  padding: 8px 12px;
+}
+
+.menu-colors-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5e6c84;
+}
+
+.color-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.list-menu-dropdown .color-swatch {
+  height: 28px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 3px;
+}
+
+.list-menu-dropdown .color-swatch.is-selected {
+  border-color: #172b4d;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.list-menu-dropdown .menu-remove-color {
+  margin-top: 8px;
+  padding: 6px 8px;
+  text-align: center;
+  background: #f1f2f4;
+  border-radius: 3px;
+}
+
+/* Collapse and expand */
+.list-collapse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  color: #5e6c84;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+}
+
+.list-collapse-btn:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.sortable-list.is-collapsed,
+.list-overlay.is-collapsed {
+  flex: 0 0 48px;
+  width: 48px;
+}
+
+.list-collapsed {
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  cursor: grab;
+}
+
+.list-collapsed-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+/* Pinned list: stays at the left edge while the board scrolls sideways */
+.sortable-list.is-pinned {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.list-pin-badge {
+  display: flex;
+  color: #5e6c84;
+}
+
+.list-pin-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.list-colored .list-pin-badge {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Copy list dialog */
+.copy-list-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.copy-list-form label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5e6c84;
+}
+
+.copy-list-form input {
+  padding: 8px;
+  border: 2px solid #0c66e4;
+  border-radius: 3px;
+}
+
+.copy-list-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Empty board */
+.empty-board {
+  flex: 0 0 272px;
+  padding: 12px;
+  color: #fff;
+}
+
+.empty-board h2 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.empty-board p {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+/* 4th day - dragn  n drop */
+.sortable-list {
+  flex: 0 0 min(272px, 85vw);
+  border-radius: 3px;
+}
+
+.sortable-list > .list {
+  width: 100%;
+  max-height: calc(100vh - 220px);
+}
+
+/* The slot left behind while a list is being dragged */
+.sortable-list.is-dragging {
+  background: rgba(9, 30, 66, 0.25);
+}
+
+.sortable-list.is-dragging > .list {
+  visibility: hidden;
+}
+
+.list-header {
+  cursor: grab;
+  touch-action: manipulation;
+}
+
+/* The copy that follows the pointer */
+.list-overlay {
+  width: min(272px, 85vw);
+  transform: rotate(3deg);
+  cursor: grabbing;
+  box-shadow: 0 8px 16px rgba(9, 30, 66, 0.35);
+}
+
+.list-overlay .list {
+  width: 100%;
+}
+
+/* Responsive widths for the other slots */
+.add-list-slot,
+.empty-board,
+.list-skeleton {
+  flex: 0 0 min(272px, 85vw);
+}
+
+/* Error message when a request to the server fails - m3 backend*/
+.board-error {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 90vw;
+  padding: 10px 16px;
+  color: #fff;
+  background: #c9372c;
+  border-radius: 3px;
+  box-shadow: 0 4px 8px rgba(9, 30, 66, 0.35);
+  transform: translateX(-50%);
+}
+
+.board-error button {
+  font-size: 18px;
+  line-height: 1;
+  color: #fff;
+  background: transparent;
+  border: none;
+}
+/* ===== Filter bar ===== */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.filter-btn {
+  border: none;
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #172b4d;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.filter-btn:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.filter-btn--active {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.filter-clear-btn {
+  border: none;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+
+.filter-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+}

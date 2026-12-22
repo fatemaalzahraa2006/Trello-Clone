@@ -1,0 +1,695 @@
+
+
+/* Dark overlay behind the modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 48px;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+/* The modal window */
+.modal-box {
+  position: relative;
+  width: 960px;
+  max-width: 95vw;
+  margin-bottom: 48px;
+  background: #ffffff;
+  color: #44546f;
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: 0 12px 32px rgba(9, 30, 66, 0.25);
+  font-size: 14px;
+}
+
+/* Top bar */
+.modal-topbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px;
+  border-bottom: 1px solid #dcdfe4;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #44546f;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+/* Two columns: details on the left, comments on the right */
+.modal-columns {
+  display: flex;
+}
+
+.modal-main {
+  flex: 3;
+  padding: 20px 24px 28px;
+  min-width: 0;
+}
+
+.modal-side {
+  flex: 2;
+  padding: 20px 20px 28px;
+  background: #f7f8f9;
+  border-left: 1px solid #dcdfe4;
+  min-width: 0;
+}
+
+/* ----- Title row ----- */
+.modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.complete-circle {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #626f86;
+  background: transparent;
+  color: #172b4d;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.complete-circle:hover {
+  border-color: #172b4d;
+}
+
+.complete-circle--done {
+  background: #1f845a;
+  border-color: #1f845a;
+  color: #ffffff;
+}
+
+.modal-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: #172b4d;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
+  outline: none;
+  font-family: inherit;
+}
+
+.modal-title:hover {
+  background: rgba(9, 30, 66, 0.04);
+}
+
+.modal-title:focus {
+  background: #ffffff;
+  border-color: #388bff;
+}
+
+/* ----- Buttons used in many places ----- */
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px 32px;
+}
+
+.action-btn {
+  padding: 6px 12px;
+  border: 1px solid #c1c7d0;
+  border-radius: 6px;
+  background: transparent;
+  color: #44546f;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.action-btn:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.primary-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  background: #0c66e4;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-btn:hover {
+  background: #0055cc;
+}
+
+.danger-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  background: #c9372c;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-btn:hover {
+  background: #e2483d;
+}
+
+.text-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #44546f;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.text-btn:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #44546f;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ----- Popups (labels, members, dates) ----- */
+.popup {
+  width: 304px;
+  max-width: 100%;
+  margin: 0 0 16px 32px;
+  padding: 12px;
+  background: #f7f8f9;
+  border: 1px solid #dcdfe4;
+  border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(9, 30, 66, 0.2);
+  animation: popup-in 0.15s ease-out;
+}
+
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.popup-header {
+  position: relative;
+  text-align: center;
+  font-weight: 600;
+  color: #44546f;
+  padding: 4px 0 12px;
+}
+
+.popup-close {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #44546f;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.popup-close:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.popup-subtitle {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #626f86;
+}
+
+.popup-empty {
+  color: #626f86;
+  margin: 4px 0;
+}
+
+.popup-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #8590a2;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #44546f;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+}
+
+.popup-input:focus {
+  border-color: #388bff;
+}
+
+.popup-full-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.popup-row {
+  margin-bottom: 6px;
+}
+
+/* One label line inside the labels popup */
+.label-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.label-checkbox {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #8590a2;
+  border-radius: 3px;
+  background: transparent;
+  color: #172b4d;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.label-bar {
+  flex: 1;
+  height: 32px;
+  border: none;
+  border-radius: 4px;
+  color: #172b4d;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  padding: 0 12px;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.label-bar:hover {
+  filter: brightness(1.12);
+}
+
+.label-edit-form,
+.label-create-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.label-edit-form .popup-input,
+.label-create-form .popup-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.popup input[type="color"] {
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* One member line inside the members popup */
+.member-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #44546f;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.member-option:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.member-name {
+  flex: 1;
+}
+
+.member-check {
+  color: #1f845a;
+  font-weight: 700;
+}
+
+/* ----- Members, labels, due date of the card ----- */
+.modal-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin: 0 0 24px 32px;
+}
+
+.detail-group h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #626f86;
+}
+
+.detail-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.label-block {
+  min-width: 48px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: #172b4d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 32px;
+  box-sizing: border-box;
+}
+
+.round-add-btn,
+.square-add-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: rgba(9, 30, 66, 0.06);
+  color: #44546f;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.round-add-btn {
+  border-radius: 50%;
+}
+
+.square-add-btn {
+  border-radius: 4px;
+}
+
+.round-add-btn:hover,
+.square-add-btn:hover {
+  background: rgba(9, 30, 66, 0.14);
+}
+
+/* Due date box */
+.due-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #c1c7d0;
+  border-radius: 4px;
+  background: transparent;
+  color: #44546f;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.due-box:hover {
+  background: rgba(9, 30, 66, 0.08);
+}
+
+.due-pill {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.due-pill--complete {
+  background: #1f845a;
+  color: #ffffff;
+}
+
+.due-pill--overdue {
+  background: #c9372c;
+  color: #ffffff;
+}
+
+.due-pill--due-soon {
+  background: #e2b203;
+  color: #172b4d;
+}
+
+.due-arrow {
+  font-size: 12px;
+}
+
+/* ----- Description ----- */
+.modal-section {
+  margin-left: 32px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #172b4d;
+}
+
+.description-text {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+
+.modal-description {
+  width: 100%;
+  min-height: 110px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #8590a2;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #44546f;
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+.modal-description:focus {
+  border-color: #388bff;
+}
+
+/* ----- Comments column ----- */
+.side-title {
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #172b4d;
+}
+
+.comment-input {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.comment-input textarea {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #dcdfe4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #44546f;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.comment-input textarea:focus {
+  border-color: #388bff;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.comment-header strong {
+  color: #172b4d;
+}
+
+.comment-time {
+  font-size: 12px;
+  color: #0c66e4;
+  text-decoration: underline;
+}
+
+.comment-text {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.comment-edit {
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #388bff;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #44546f;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.comment-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #626f86;
+}
+
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #626f86;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: #172b4d;
+}
+
+/* Avatars inside the modal: Trello purple */
+.modal-box .avatar {
+  background-color: #6e5dc6;
+  color: #ffffff;
+}
+
+/* M6's summarize box: only spacing here, M6's own light styles fit this theme */
+.modal-side .summarize-section {
+  margin: 0 0 16px;
+}
+
+/* ----- Small screens: one column ----- */
+@media (max-width: 800px) {
+  .modal-columns {
+    flex-direction: column;
+  }
+
+  .modal-side {
+    border-left: none;
+    border-top: 1px solid #dcdfe4;
+  }
+
+  .modal-actions,
+  .modal-details,
+  .modal-section,
+  .popup {
+    margin-left: 0;
+  }
+}

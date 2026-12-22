@@ -1,0 +1,144 @@
+
+.create-board-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: transparent;
+}
+
+.create-board-panel {
+  position: fixed;
+  top: 90px;
+  right: clamp(16px, 8.4vw, 155px);
+  left: auto;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 100px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 20px;
+  background: white;
+  border: 1px solid #dfe1e6;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(9, 30, 66, 0.25);
+}
+
+.create-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.create-board-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #172b4d;
+}
+
+.create-board-close {
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  color: #626f86;
+  cursor: pointer;
+}
+
+.board-preview {
+  height: 145px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.preview-column {
+  width: 28%;
+  height: 90px;
+  background: #f4f5f7;
+  border-radius: 5px;
+  border-top: 10px solid #ffffff;
+}
+
+.preview-column:nth-child(2) {
+  height: 110px;
+}
+
+.create-board-label {
+  display: block;
+  margin: 14px 0 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #44546f;
+}
+
+.create-board-label span {
+  color: #c9372c;
+}
+
+.board-colors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+
+.board-color {
+  height: 42px;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.board-color.selected {
+  border: 3px solid #172b4d;
+  outline: 2px solid white;
+}
+
+.create-board-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 2px solid #8590a2;
+  border-radius: 6px;
+  font-size: 15px;
+  outline: none;
+}
+
+.create-board-input:focus {
+  border-color: #0c66e4;
+}
+
+.create-board-submit {
+  width: 100%;
+  margin-top: 20px;
+  padding: 11px;
+  border: none;
+  border-radius: 6px;
+  background: #0c66e4;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-board-submit:hover:not(:disabled) {
+  background: #0055cc;
+}
+
+.create-board-submit:disabled {
+  background: #dcdfe4;
+  color: #8993a4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .create-board-panel {
+    right: 16px;
+    left: auto;
+    top: 72px;
+    width: calc(100vw - 32px);
+  }
+}
